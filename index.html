@@ -177,7 +177,7 @@ const gmailLink=t=>'https://mail.google.com/mail/?authuser='+encodeURIComponent(
 const WD='日月火水木金土';
 
 let token=ls.get('rh-token',null),tokenClient=null,books=[],sent=[],inbox=[],tab=ls.get('rh-tab','un'),cur=null,sending=false,loading=false;
-let cache=ls.get('rh-cache',{}); // メールは中身が変わらないので id ごとに覚えておく
+let cache=ls.get('rh-cache2',{}); // メールは中身が変わらないので id ごとに覚えておく
 const clientId=()=>CLIENT_ID||ls.get('rh-client','');
 
 /* ---------- ログイン ---------- */
@@ -230,12 +230,13 @@ async function ids(q,max){
 }
 async function pool(items,fn,n=3){const res=new Array(items.length);let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;res[k]=await fn(items[k])}}));return res}
 const hdr=(m,name)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===name.toLowerCase())?.value||'';
-function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}
+function b64(s,cs){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);let d;try{d=new TextDecoder(cs||'utf-8')}catch(e){d=new TextDecoder('utf-8')}return d.decode(u)}
+const charset=p=>{const ct=((p.headers||[]).find(h=>h.name.toLowerCase()==='content-type')||{}).value||'';const m=ct.match(/charset="?([^";\s]+)/i);return m?m[1].toLowerCase():'utf-8'};
 function bodyText(p){
   if(!p)return'';
-  if(p.mimeType==='text/plain'&&p.body&&p.body.data)return b64(p.body.data);
+  if(p.mimeType==='text/plain'&&p.body&&p.body.data)return b64(p.body.data,charset(p));
   for(const c of p.parts||[]){const t=bodyText(c);if(t)return t}
-  if(p.mimeType==='text/html'&&p.body&&p.body.data)return new DOMParser().parseFromString(b64(p.body.data),'text/html').body.innerText||'';
+  if(p.mimeType==='text/html'&&p.body&&p.body.data)return new DOMParser().parseFromString(b64(p.body.data,charset(p)),'text/html').body.innerText||'';
   return'';
 }
 async function getMeta(id,full){
@@ -243,7 +244,7 @@ async function getMeta(id,full){
   const m=await api('messages/'+id+(full?'?format=full':'?format=metadata&metadataHeaders=From&metadataHeaders=To'));
   const o={id:m.id,thread:m.threadId,date:+m.internalDate,from:addrs(hdr(m,'From'))[0]||'',to:addrs(hdr(m,'To')),snippet:dec(m.snippet||''),labels:m.labelIds||[]};
   if(full)o.text=bodyText(m.payload)||o.snippet;
-  cache[k]=o;done++;if(done%10===0){$('upd').textContent='Gmailから読み込み中… '+done+'件';ls.set('rh-cache',cache)}return o;
+  cache[k]=o;done++;if(done%10===0){$('upd').textContent='Gmailから読み込み中… '+done+'件';ls.set('rh-cache2',cache)}return o;
 }
 let done=0;
 
@@ -310,14 +311,14 @@ async function load(){
     const nm=await pool(n,x=>getMeta(x.id,true));
     const sm=await pool(s,x=>getMeta(x.id,false));
     const im=await pool(i,x=>getMeta(x.id,false));
-    books=nm.filter(m=>norm(m.from)===STUDIO).map(parse).filter(Boolean);
+    books=nm.filter(m=>norm(m.from)===STUDIO).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
     sent=sm.filter(m=>norm(m.from)===STUDIO);inbox=im;
     // キャッシュは今回使った分だけ残す
-    const keep={};for(const m of nm)keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache',cache);
+    const keep={};for(const m of nm)keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
     note('');render();
     const t=new Date();$('upd').textContent='最終更新 '+t.getHours()+':'+String(t.getMinutes()).padStart(2,'0');
   }catch(e){
-    ls.set('rh-cache',cache);
+    ls.set('rh-cache2',cache);
     if(e instanceof AuthErr)showLogin('ログインの期限が切れました。もう一度ログインしてください。');
     else{note('読み込みに失敗しました（'+e.message+'）。',true);$('upd').textContent='読み込めませんでした'}
   }
@@ -404,7 +405,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.cl
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
 $('reload').addEventListener('click',load);
 $('loginBtn').addEventListener('click',login);
-$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache');cache={};books=[];showLogin('ログアウトしました')});
+$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');cache={};books=[];showLogin('ログアウトしました')});
 $('cancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('send').addEventListener('click',doSend);
