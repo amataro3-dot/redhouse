@@ -261,7 +261,7 @@ function parse(m){
   const email=g(/メールアドレス[：:]\s*([^\s<>]+@[^\s<>]+)/);
   return{id:m.id,thread:m.thread,recv:rc,unread:m.labels.includes('UNREAD'),name:g(/名前[：:](.*?)連絡先[：:]/),tel:g(/連絡先[：:]\s*([\d-]+)/),email,
     memo:g(/特記事項[：:](.*?)\d{1,2}月\d{1,2}日/),y,mo,d,key:y*10000+mo*100+d,start:g(/開始時間[：:]\s*(\d{1,2}:\d{2})/),end:g(/終了時間[：:]\s*(\d{1,2}:\d{2})/),
-    member:g(/会員番号[：:]\s*(\d+)/),isNew:/会員番号[：:]\s*新規/.test(s),type,chip,label,owner:norm(email)===STUDIO};
+    member:g(/会員番号[：:]\s*(\d+)/),isNew:/会員番号[：:]\s*新規/.test(s),type,chip,label,owner:norm(email)===norm(STUDIO)};
 }
 function replied(b){
   if(b.owner)return'owner';
@@ -311,8 +311,8 @@ async function load(){
     const nm=await pool(n,x=>getMeta(x.id,true));
     const sm=await pool(s,x=>getMeta(x.id,false));
     const im=await pool(i,x=>getMeta(x.id,false));
-    books=nm.filter(m=>norm(m.from)===STUDIO).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
-    sent=sm.filter(m=>norm(m.from)===STUDIO);inbox=im;
+    books=nm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
+    sent=sm.filter(m=>norm(m.from)===norm(STUDIO));inbox=im;
     // キャッシュは今回使った分だけ残す
     const keep={};for(const m of nm)keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
     note('');render();
