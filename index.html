@@ -31,7 +31,7 @@ header{background:var(--red);color:#fff;padding:20px 16px 18px}
 h1{margin:0;font-size:clamp(22px,5vw,30px);line-height:1.1;font-weight:900;display:flex;flex-direction:column;gap:4px}
 .hb button{white-space:nowrap;padding:0 12px;flex:none}
 h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block}
-.hb{display:flex;gap:6px}#logout{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:0 10px;font-size:14px}
+.hb{display:flex;gap:6px;flex:none}#logout{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:0 10px;font-size:14px}
 #reload{background:rgba(255,255,255,.18);color:#fff}
 .stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .stat{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 14px;flex:1 1 120px}
@@ -52,7 +52,7 @@ h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block
 <style>
 main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
 .tabs{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
-.tabs button{background:var(--red2);color:var(--ink);flex:1}
+.tabs button{background:var(--red2);color:var(--ink);flex:1 1 auto;padding:0 6px;font-size:15px;white-space:nowrap}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #note{margin:8px 0;padding:12px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);display:none}
 #note button{margin-top:8px;background:var(--warn);color:var(--bg)}
@@ -99,6 +99,7 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
 <button type="button" data-t="un" aria-pressed="true">未返信</button>
 <button type="button" data-t="up" aria-pressed="false">今後すべて</button>
 <button type="button" data-t="past" aria-pressed="false">過去</button>
+<button type="button" data-t="agg" aria-pressed="false">集計</button>
 </div>
 <div id="note"></div>
 <div id="list"><p class="empty">読み込み中…</p></div>
@@ -144,6 +145,47 @@ textarea{width:100%;min-height:210px;font:16px/1.6 inherit;font-family:inherit;c
 <div id="nmsg" role="status"></div><div id="nst"></div>
 <div class="sa"><button type="button" id="nTest">テスト通知</button><button type="button" id="nSave">保存する</button></div>
 <div class="sa"><button type="button" id="nClose" style="flex:1">閉じる</button></div>
+</div></div>
+<style>
+.mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}
+.mon b{font-size:21px;font-weight:900}
+.mon button{background:var(--red2);color:var(--ink);padding:0 12px;font-size:15px;white-space:nowrap}
+.wk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.wk[data-w]{cursor:pointer}
+.wk.now{border:2px solid var(--red)}
+.wh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wh b{font-size:18px;font-weight:900}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--line);color:var(--mute)}
+.now .tag{background:var(--red);color:#fff}
+.wk table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+.wk td{padding:5px 0;font-size:15px;text-align:right;white-space:nowrap}
+.wk td:first-child{text-align:left;font-weight:700}.wk td:last-child{font-weight:700;width:32%}
+.wk tr.z td{color:var(--mute);font-weight:500}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700}
+.sum small{font-size:14px;color:var(--mute);font-weight:500}
+.sum b{font-size:24px;font-weight:900;line-height:1.2;white-space:nowrap}
+.spl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-size:14px;color:var(--mute);margin-top:2px}
+.bad{font-size:14px;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:6px 10px;margin-top:8px}
+.more{display:block;width:100%;background:none;color:var(--red);border-top:1px solid var(--line);border-radius:0;margin:10px 0 -10px;font-size:14px;font-weight:700}
+@media (prefers-color-scheme:dark){.more{color:#f28b82}}
+.tot{background:var(--red2);border-color:transparent}.tot .sum{border-color:var(--mute)}.tot .sum b{font-size:28px}
+#wsheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#wsheet.on{display:flex}
+#wsheet .pan{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:19px;font-weight:900}.ph button{background:var(--line);color:var(--ink);font-size:15px;padding:0 14px;white-space:nowrap}
+.pb{overflow:auto;overscroll-behavior:contain;padding:0 16px 12px;flex:1}
+.pf{padding:0 16px calc(16px + env(safe-area-inset-bottom))}.pf .sum{margin-top:0}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--ink);font-weight:900;font-size:17px}
+.dh small{font-size:14px;font-weight:700;color:var(--mute)}.dh i{font-style:normal;font-size:13px;color:var(--mute);margin-left:8px}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rw .n{font-size:17px;font-weight:700;overflow-wrap:anywhere}.rw .t{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rw .chip{display:inline-block;font-weight:500;padding:1px 9px;margin-left:6px}
+.rw .p{font-size:18px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<div id="wsheet" role="dialog" aria-modal="true" aria-labelledby="wT"><div class="pan">
+<div class="ph"><h2 id="wT"></h2><button type="button" id="wClose">閉じる</button></div>
+<div class="pb" id="wList"></div><div class="pf" id="wSum"></div>
 </div></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pan">
 <h2 id="shT">予約確認メール</h2>
@@ -282,6 +324,7 @@ function render(){
   $('sUp').textContent=up.length;
   $('sMsg').textContent=up.filter(b=>b.msgs.length).length;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===tab));
+  if(tab==='agg'){renderAgg();return}
   const L=tab==='un'?up.filter(b=>b.st==='un'):tab==='up'?up:books.filter(b=>b.key<tk);
   L.sort((a,c)=>tab==='past'?(c.key-a.key||c.start.localeCompare(a.start)):(a.key-c.key||a.start.localeCompare(c.start)));
   if(!L.length){$('list').innerHTML='<p class="empty">'+(tab==='un'?'未返信の予約はありません':'予約はありません')+'</p>';return}
@@ -297,6 +340,91 @@ ${ms?`<div class="msg">お客さんから連絡あり：${esc(ms.snippet.slice(0
 <div class="acts">${b.st==='un'?`<button type="button" data-r="${esc(b.id)}">${b.key<tk?'確認メールを作る':'予約承りましたを送る'}</button>`:''}<a href="${esc(gmailLink(b.thread))}" target="_blank" rel="noopener">Gmailで見る</a></div></div>`;
   }
   $('list').innerHTML=h;
+}
+/* ---------- 集計 ----------
+   使った日で、月曜〜日曜に分ける(月の初めと終わりで区切る)。料金は1時間あたり。
+   予約メールは使う日より前に届くので、月の初めの AGG_BACK 日前に届いた分から読む。
+   あとから登録した分も入るように、月が終わって7日後に届いた分まで見る。 */
+const RATE=[['個人','個人',700],['2名','2人',1400],['グループ','グループ',2800]],AGG_BACK=62;
+let aggM={y:new Date().getFullYear(),m:new Date().getMonth()+1},aggData={},aggErr='',aggRun=0;
+let aggC=ls.get('rh-agg1',{}); // 集計に使う分だけ、メールの id ごとに覚える(null は予約ではないメール)
+const ym=o=>o.y*100+o.m;
+const addM=(o,n)=>{const t=new Date(o.y,o.m-1+n,1);return{y:t.getFullYear(),m:t.getMonth()+1}};
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const hrs=n=>(Math.round(n*100)/100)+'時間';
+const mins=t=>{const x=/^(\d{1,2}):(\d{2})$/.exec(t);return x?x[1]*60+ +x[2]:NaN};
+function aggItem(b){
+  let h=(mins(b.end)-mins(b.start))/60;if(h<0)h+=24;
+  const r=RATE.find(x=>x[0]===b.chip);
+  return{key:b.key,d:b.d,name:b.name,start:b.start,end:b.end,kind:r?r[1]:'',h:h>0?h:0,yen:r&&h>0?r[2]*h:null};
+}
+function weeks(o){ // [[1,6],[7,13],…]
+  const n=new Date(o.y,o.m,0).getDate(),W=[];
+  for(let d=1;d<=n;d++){if(d===1||new Date(o.y,o.m-1,d).getDay()===1)W.push([d,d]);W[W.length-1][1]=d}
+  return W;
+}
+const aggSum=L=>L.reduce((a,b)=>a+(b.yen||0),0),aggHrs=L=>L.reduce((a,b)=>a+(b.yen==null?0:b.h),0);
+const dl=d=>aggM.m+'/'+d+'('+WD[new Date(aggM.y,aggM.m-1,d).getDay()]+')';
+const inW=(a,z)=>(aggData[ym(aggM)]||[]).filter(b=>b.d>=a&&b.d<=z);
+const todayIn=()=>{const k=todayKey(),s=ym(aggM)*100;return k<s?0:k-s}; // この月の何日目か(先の月は0、前の月は99より大きい)
+function sumRow(L){const G=L.filter(b=>b.yen!=null);return`<div class="sum"><span>合計 <small>${G.length}件・${hrs(aggHrs(G))}</small></span><b>${yen(aggSum(G))}</b></div>`}
+function badRow(L){const n=L.filter(b=>b.yen==null).length;return n?`<div class="bad">区分か時間が読めない予約 ${n}件（金額に入れていません）</div>`:''}
+function aggBody(L,split){
+  const t=todayIn();
+  return'<table>'+RATE.map(r=>{const l=L.filter(b=>b.kind===r[1]&&b.yen!=null);return`<tr class="${l.length?'':'z'}"><td>${r[1]}</td><td>${l.length}件</td><td>${hrs(aggHrs(l))}</td><td>${yen(aggSum(l))}</td></tr>`}).join('')+'</table>'+sumRow(L)
+    +(split?`<div class="spl"><span>今日まで ${yen(aggSum(L.filter(b=>b.d<=t)))}</span><span>これから（予定） ${yen(aggSum(L.filter(b=>b.d>t)))}</span></div>`:'')+badRow(L);
+}
+function renderAgg(){
+  const p=addM(aggM,-1),n=addM(aggM,1),t=todayIn(),W=weeks(aggM),last=W[W.length-1][1];
+  let h=`<div class="mon"><button type="button" data-mo="-1">‹ ${p.m}月</button><b>${aggM.y}年${aggM.m}月</b><button type="button" data-mo="1">${n.m}月 ›</button></div>`;
+  if(aggErr)h+=`<p class="empty">${esc(aggErr)}<br><button type="button" data-mo="0" style="margin-top:10px;background:var(--red2);color:var(--ink)">もう一度読み込む</button></p>`;
+  else if(!aggData[ym(aggM)])h+='<p class="empty" id="aggP">予約メールを読み込み中…<br>はじめての月は少し時間がかかります</p>';
+  else{
+    h+=W.map(([a,z])=>{const now=a<=t&&t<=z,f=a>t,L=inW(a,z);
+      return`<div class="wk ${now?'now':''}"${L.length?` data-w="${a}"`:''}><div class="wh"><b>${dl(a)}${z>a?'〜'+dl(z):''}</b>${now?'<span class="tag">今週</span>':f?'<span class="tag">予定</span>':''}</div>${aggBody(L,now&&t<z)}${L.length?'<button type="button" class="more">予約の一覧を見る ›</button>':''}</div>`}).join('');
+    h+=`<div class="wk tot"><div class="wh"><b>${aggM.m}月の合計</b></div>${aggBody(inW(1,31),t>0&&t<last)}</div>`;
+  }
+  $('list').innerHTML=h;
+}
+function openWeek(a){
+  const w=weeks(aggM).find(x=>x[0]===a);if(!w)return;
+  const z=w[1],L=inW(a,z),t=todayIn();let h='';
+  for(let d=a;d<=z;d++){
+    const l=L.filter(b=>b.d===d).sort((x,y)=>(mins(x.start)||0)-(mins(y.start)||0));if(!l.length)continue;
+    h+=`<div class="dh"><span>${dl(d)}${d===t?'<i>今日</i>':d>t?'<i>予定</i>':''}</span><small>${l.length}件　${yen(aggSum(l))}</small></div>`
+      +l.map(b=>`<div class="rw"><div><div class="n">${esc(b.name)} 様<span class="chip">${b.kind||'区分なし'}</span></div><div class="t">${esc(b.start)}〜${esc(b.end)}${b.h?`（${hrs(b.h)}）`:''}</div></div><div class="p">${b.yen==null?'—':yen(b.yen)}</div></div>`).join('');
+  }
+  $('wT').textContent=dl(a)+(z>a?'〜'+dl(z):'');$('wList').innerHTML=h;$('wSum').innerHTML=sumRow(L)+badRow(L);
+  $('wsheet').classList.add('on');$('wList').scrollTop=0;
+}
+async function loadAgg(){
+  if(!validToken()){showLogin();return}
+  const run=++aggRun,o={...aggM},k=ym(o);aggErr='';
+  if(tab==='agg')renderAgg();
+  try{
+    const sec=t=>Math.floor(t.getTime()/1000);
+    const list=await ids('subject:予約受け付けのお知らせ after:'+sec(new Date(o.y,o.m-1,1-AGG_BACK))+' before:'+sec(new Date(o.y,o.m,8)),3000);
+    const need=list.filter(x=>!(x.id in aggC));let c=0;
+    await pool(need,async x=>{
+      if(run!==aggRun)return; // 月を変えたら、前の読みこみはやめる
+      let m=cache['f'+x.id];
+      if(!m){const r=await api('messages/'+x.id+'?format=full');m={id:r.id,thread:r.threadId,date:+r.internalDate,from:addrs(hdr(r,'From'))[0]||'',labels:[],snippet:dec(r.snippet||'')};m.text=bodyText(r.payload)||m.snippet}
+      const b=norm(m.from)===norm(STUDIO)?parse(m)||parse({...m,text:m.snippet}):null;
+      if(run!==aggRun)return;
+      aggC[x.id]=b?aggItem(b):null;
+      const e=$('aggP');if(++c%5===0&&e&&run===aggRun)e.textContent='予約メールを読み込み中… '+c+' / '+need.length+'件';
+    },4);
+    if(run!==aggRun)return;
+    ls.set('rh-agg1',aggC);
+    aggData[k]=list.map(x=>aggC[x.id]).filter(b=>b&&Math.floor(b.key/100)===k);
+  }catch(e){
+    if(run!==aggRun)return;
+    ls.set('rh-agg1',aggC);
+    if(e instanceof AuthErr){showLogin('ログインの期限が切れました。もう一度ログインしてください。');return}
+    if(!aggData[k])aggErr='読み込みに失敗しました（'+e.message+'）。';
+    else note('集計を新しくできませんでした（'+e.message+'）。',true);
+  }
+  if(tab==='agg')renderAgg();
 }
 function note(msg,retry){const n=$('note');if(!msg){n.style.display='none';return}n.style.display='block';n.innerHTML=esc(msg)+(retry?'<br><button type="button" id="retry">もう一度読み込む</button>':'')}
 
@@ -323,6 +451,7 @@ async function load(){
     else{note('読み込みに失敗しました（'+e.message+'）。',true);$('upd').textContent='読み込めませんでした'}
   }
   loading=false;
+  if(tab==='agg'&&validToken())loadAgg();
 }
 
 /* ---------- 返信 ---------- */
@@ -400,12 +529,18 @@ $('nTest').addEventListener('click',async()=>{
   catch(e){nMsg('送れませんでした：'+e.message,true)}
 });
 /* ---------- つなぎこみ ---------- */
-$('list').addEventListener('click',e=>{const x=e.target.closest('[data-r]');if(x)openSheet(x.dataset.r)});
-document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x)return;tab=x.dataset.t;ls.set('rh-tab',tab);render()});
+$('list').addEventListener('click',e=>{
+  const x=e.target.closest('[data-r]');if(x){openSheet(x.dataset.r);return}
+  const m=e.target.closest('[data-mo]');if(m){aggM=addM(aggM,+m.dataset.mo);loadAgg();return}
+  const w=e.target.closest('[data-w]');if(w)openWeek(+w.dataset.w);
+});
+$('wClose').addEventListener('click',()=>$('wsheet').classList.remove('on'));
+$('wsheet').addEventListener('click',e=>{if(e.target.id==='wsheet')$('wsheet').classList.remove('on')});
+document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x)return;tab=x.dataset.t;ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
 $('reload').addEventListener('click',load);
 $('loginBtn').addEventListener('click',login);
-$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');cache={};books=[];showLogin('ログアウトしました')});
+$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg1');cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
 $('cancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('send').addEventListener('click',doSend);
