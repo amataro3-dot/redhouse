@@ -362,9 +362,11 @@ ${ms?`<div class="msg">お客さんから連絡あり：${esc(ms.snippet.slice(0
 }
 /* ---------- 集計 ----------
    使った日で、月曜〜日曜に分ける(月の初めと終わりで区切る)。料金は1時間あたり。
-   予約メールは使う日より前に届くので、月の初めの AGG_BACK 日前に届いた分から読む。
-   あとから登録した分も入るように、月が終わって7日後に届いた分まで見る。 */
-const RATE=[['個人','個人',700],['2名','2人',1400],['グループ','グループ',2800]],AGG_BACK=62;
+   読むのは「使う日」がその月の予約メールだけ(Gmail で「12月5日」のように検索する)。
+   使う日の AGG_BACK 日前より前に届いたメールは見ない(前の年の同じ日の予約を外すため)。
+   終わった週(最後の日が今日より前)は、メールの id を rh-wk1 に保存して、次からは読まない。 */
+const RATE=[['個人','個人',700],['2名','2人',1400],['グループ','グループ',2800]],AGG_BACK=70;
+let aggW=ls.get('rh-wk1',{}); // 終わった週: {'20261201': [予約メールの id…]}  (キーは週の最初の日)
 let aggM={y:new Date().getFullYear(),m:new Date().getMonth()+1},aggData={},aggErr='',aggRun=0;
 ls.del('rh-agg1'); // 前の版の記録
 let aggC=ls.get('rh-agg2',{}); // 集計に使う分だけ、メールの id ごとに覚える(null は予約ではないメール)
@@ -504,9 +506,14 @@ async function loadAgg(){
   const run=++aggRun,o={...aggM},k=ym(o);aggErr='';
   if(tab==='agg')renderAgg();
   try{
-    const sec=t=>Math.floor(t.getTime()/1000);
-    const from=new Date(o.y,o.m-1,1-AGG_BACK);
-    const list=await ids('subject:予約受け付けのお知らせ after:'+sec(from)+' before:'+sec(new Date(o.y,o.m,8)),3000);
+    const sec=t=>Math.floor(t.getTime()/1000),tk=todayKey(),from=new Date(o.y,o.m-1,1-AGG_BACK);
+    const wk=d=>ym(o)*100+d,W=weeks(o).map(([a,z])=>({a,z,key:String(wk(a)),done:wk(z)<tk}));
+    const open=W.filter(w=>!(w.done&&aggW[w.key])); // まだ読む週
+    let list=[];
+    if(open.length){
+      const days=[];for(const w of open)for(let d=w.a;d<=w.z;d++)days.push('"'+o.m+'月'+d+'日"');
+      list=await ids('subject:予約受け付けのお知らせ after:'+sec(new Date(o.y,o.m-1,open[0].a-AGG_BACK))+' ('+days.join(' OR ')+')',2000);
+    }
     const need=list.filter(x=>!(x.id in aggC));let c=0;
     await pool(need,async x=>{
       if(run!==aggRun)return; // 月を変えたら、前の読みこみはやめる
@@ -519,8 +526,15 @@ async function loadAgg(){
     },4);
     if(run!==aggRun)return;
     ls.set('rh-agg2',aggC);
+    const got=list.map(x=>x.id).filter(i=>aggC[i]&&Math.floor(aggC[i].key/100)===k),all=[];
+    for(const w of W){
+      if(w.done&&aggW[w.key]){all.push(...aggW[w.key].filter(i=>aggC[i]));continue}
+      const L=got.filter(i=>aggC[i].d>=w.a&&aggC[i].d<=w.z);all.push(...L);
+      if(w.done)aggW[w.key]=L; // 終わった週は保存して、次からは読まない
+    }
+    ls.set('rh-wk1',aggW);
     await edLoad(+from);if(run!==aggRun)return;
-    aggData[k]=list.map(x=>x.id).filter(i=>aggC[i]&&Math.floor(aggC[i].key/100)===k);
+    aggData[k]=all;
   }catch(e){
     if(run!==aggRun)return;
     ls.set('rh-agg2',aggC);
@@ -556,7 +570,7 @@ async function load(){
     else{note('読み込みに失敗しました（'+e.message+'）。',true);$('upd').textContent='読み込めませんでした'}
   }
   loading=false;
-  if(tab==='agg'&&validToken())loadAgg();
+  if(tab==='agg'&&validToken()&&!aggData[ym(aggM)]&&!aggErr)loadAgg(); // 集計は最初の1回だけ。あとはタブを開いたときと「更新」のとき
 }
 
 /* ---------- 返信 ---------- */
@@ -645,9 +659,9 @@ $('wList').addEventListener('click',wClick);$('wList').addEventListener('change'
 $('wsheet').addEventListener('click',e=>{if(e.target.id==='wsheet'&&!wEdit)$('wsheet').classList.remove('on')}); // 編集中は、まわりを押しても閉じない
 document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x)return;tab=x.dataset.t;ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
-$('reload').addEventListener('click',load);
+$('reload').addEventListener('click',()=>{load();if(tab==='agg')loadAgg()});
 $('loginBtn').addEventListener('click',login);
-$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit1');edC={};edM={};form=null;cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
+$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit1');ls.del('rh-wk1');aggW={};edC={};edM={};form=null;cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
 $('cancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('send').addEventListener('click',doSend);
