@@ -1,0 +1,13 @@
+// 返信を探す範囲を 10日 → 70日 にする(2026-12-21)
+// 10日より前に返信した予約が、毎朝のまとめで「まだ返信していません」と出ていたのを直す。
+// Apps Script の「予約通知」に、新しいファイル(＋ → スクリプト)を足して、これを丸ごと貼って保存する。
+// いちばん下のファイルが勝つので、コード.gs の sentIndex は、こちらに置きかわる。
+function sentIndex() {
+  const out = [];
+  GmailApp.search('in:sent subject:レッドハウス newer_than:70d', 0, 500).forEach(t =>
+    t.getMessages().forEach(m => {
+      if (norm(m.getFrom()) !== norm(STUDIO)) return;
+      out.push({ to: m.getTo().split(',').map(norm), body: m.getPlainBody().replace(/\s+/g, ' ') });
+    }));
+  return out;
+}
