@@ -61,6 +61,7 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
 .bk{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .bk.un{border-left-color:var(--red)}
 .bk.ok{border-left-color:var(--ok)}
+.acts .nr{background:var(--line);color:var(--ink);font-weight:500}
 .r1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
 .tm{font-size:22px;font-weight:900;line-height:1.2}
 .nm{font-size:17px;font-weight:700;margin-top:2px}
@@ -234,7 +235,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const gmailLink=t=>'https://mail.google.com/mail/?authuser='+encodeURIComponent(STUDIO)+'#all/'+encodeURIComponent(t);
 const WD='日月火水木金土';
 
-let token=ls.get('rh-token',null),tokenClient=null,books=[],sent=[],inbox=[],tab=['un','up','agg'].includes(ls.get('rh-tab','un'))?ls.get('rh-tab','un'):'un',cur=null,sending=false,loading=false;
+let token=ls.get('rh-token',null),tokenClient=null,books=[],sent=[],inbox=[],nrId='',nrSet=new Set(),tab=['un','up','agg'].includes(ls.get('rh-tab','un'))?ls.get('rh-tab','un'):'un',cur=null,sending=false,loading=false;
 let cache=ls.get('rh-cache2',{}); // メールは中身が変わらないので id ごとに覚えておく
 const clientId=()=>CLIENT_ID||ls.get('rh-client','');
 
@@ -329,7 +330,8 @@ function parse(m){
 function replied(b){
   if(b.owner)return'owner';
   const e=norm(b.email),pat=b.mo+'/'+b.d;
-  return sent.some(m=>m.to.some(a=>norm(a)===e)&&/\s/.test((m.snippet.split(pat)[1]||'x')[0]))?'ok':'un';
+  if(sent.some(m=>m.to.some(a=>norm(a)===e)&&/\s/.test((m.snippet.split(pat)[1]||'x')[0])))return'ok';
+  return nrSet.has(b.id)?'nr':'un'; // nr: 返信不要(電話予約・自分たちの予約など。予約メールに Gmail のラベル「返信不要」)
 }
 function contacts(b){const e=norm(b.email);return inbox.filter(m=>norm(m.from)===e&&m.date>=+b.recv).sort((a,c)=>c.date-a.date)}
 const dkey=t=>t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate();
@@ -360,12 +362,12 @@ function render(){
   if(!L.length){$('list').innerHTML=h+'<p class="empty">'+(tab==='un'?'未返信の予約はありません':'予約はありません')+'</p>';return}
   for(const b of L){
     if(b.key!==last){last=b.key;const dt=new Date(b.y,b.mo-1,b.d);h+=`<div class="day">${b.mo}/${b.d}（${WD[dt.getDay()]}）${b.key===tk?'<small>今日</small>':''}</div>`}
-    const stc=b.st==='ok'?'<span class="st ok">返信済み</span>':b.st==='owner'?'<span class="st ow">オーナー予約</span>':'<span class="st un">未返信</span>';
+    const stc=b.st==='ok'?'<span class="st ok">返信済み</span>':b.st==='owner'?'<span class="st ow">オーナー予約</span>':b.st==='nr'?'<span class="st ow">返信不要</span>':'<span class="st un">未返信</span>';
     h+=`<div class="bk ${b.st}"><div class="r1"><div><div class="tm">${esc(b.start)}〜${esc(b.end)}</div><div class="nm">${esc(b.name)} 様</div></div>${stc}</div>
 <div class="chips"><span class="chip">${esc(b.chip)}</span>${b.isNew?'<span class="chip">新規</span>':b.member?`<span class="chip">会員 ${esc(b.member)}</span>`:''}${b.tel?`<span class="chip">${esc(b.tel)}</span>`:''}</div>
 ${b.memo?`<div class="memo">特記事項：${esc(b.memo)}</div>`:''}
 ${b.msgs.map(ms=>`<div class="msg"><div class="mr"><div>お客さんから連絡あり：${esc(ms.snippet.slice(0,80))} <a href="${esc(gmailLink(ms.thread))}" target="_blank" rel="noopener">開く</a></div><button type="button" data-ar="${esc(ms.id)}">確認した</button></div></div>`).join('')}
-<div class="acts">${b.st==='un'?`<button type="button" data-r="${esc(b.id)}">${b.key<tk?'確認メールを作る':'予約承りましたを送る'}</button>`:''}<a href="${esc(gmailLink(b.thread))}" target="_blank" rel="noopener">Gmailで見る</a></div></div>`;
+<div class="acts">${b.st==='un'?`<button type="button" data-r="${esc(b.id)}">${b.key<tk?'確認メールを作る':'予約承りましたを送る'}</button><button type="button" class="nr" data-nr="1" data-id="${esc(b.id)}">返信不要にする</button>`:b.st==='nr'?`<button type="button" class="nr" data-nr="0" data-id="${esc(b.id)}">もとに戻す</button>`:''}<a href="${esc(gmailLink(b.thread))}" target="_blank" rel="noopener">Gmailで見る</a></div></div>`;
   }
   $('list').innerHTML=h;
 }
@@ -575,6 +577,7 @@ async function load(){
     const im=await pool(i,x=>getMeta(x.id,false));
     books=nm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
     sent=sm.filter(m=>norm(m.from)===norm(STUDIO));inbox=im;
+    await nrLoad();
     // キャッシュは今回使った分だけ残す
     const keep={};for(const m of nm)keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
     note('');render();
@@ -663,6 +666,27 @@ $('nTest').addEventListener('click',async()=>{
   catch(e){nMsg('送れませんでした：'+e.message,true)}
 });
 /* ---------- つなぎこみ ---------- */
+/* 返信不要: 予約メールに Gmail のラベル「返信不要」をつける(ラベルがなければ作る) */
+const NR_NAME='返信不要';
+async function nrLabel(make){
+  if(nrId)return nrId;
+  const L=(await api('labels')).labels||[],f=L.find(x=>x.name===NR_NAME);
+  if(f)return nrId=f.id;
+  if(!make)return'';
+  return nrId=(await api('labels',{method:'POST',body:JSON.stringify({name:NR_NAME,labelListVisibility:'labelShow',messageListVisibility:'show'})})).id;
+}
+async function nrLoad(){
+  const id=await nrLabel(false);if(!id){nrSet=new Set();return}
+  const r=await api('messages?maxResults=500&labelIds='+encodeURIComponent(id));nrSet=new Set((r.messages||[]).map(x=>x.id));
+}
+async function noReply(btn){
+  const id=btn.dataset.id,on=btn.dataset.nr==='1',t=btn.textContent;btn.disabled=true;btn.textContent='…';
+  try{
+    const lb=await nrLabel(true);
+    await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify(on?{addLabelIds:[lb]}:{removeLabelIds:[lb]})});
+    on?nrSet.add(id):nrSet.delete(id);render();
+  }catch(e){btn.disabled=false;btn.textContent=t;note(e instanceof AuthErr?'ログインの期限が切れました。もう一度ログインしてください。':'保存できませんでした（'+e.message+'）。もう一度押してください。')}
+}
 async function archive(btn){ // お客さんからのメールを「確認した」: 受信トレイから外す(アーカイブ。メールは「すべてのメール」に残る)
   const id=btn.dataset.ar;btn.disabled=true;btn.textContent='…';
   try{await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify({removeLabelIds:['INBOX']})});inbox=inbox.filter(m=>m.id!==id);delete cache['m'+id];ls.set('rh-cache2',cache);render()}
@@ -670,6 +694,7 @@ async function archive(btn){ // お客さんからのメールを「確認した
 }
 $('list').addEventListener('click',e=>{
   const ar=e.target.closest('[data-ar]');if(ar){archive(ar);return}
+  const nr=e.target.closest('[data-nr]');if(nr){noReply(nr);return}
   const x=e.target.closest('[data-r]');if(x){openSheet(x.dataset.r);return}
   const m=e.target.closest('[data-mo]');if(m){aggM=addM(aggM,+m.dataset.mo);loadAgg();return}
   const w=e.target.closest('[data-w]');if(w)openWeek(+w.dataset.w);
