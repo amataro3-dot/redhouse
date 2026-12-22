@@ -98,7 +98,17 @@ function sentIndex() {
     }));
   return out;
 }
+// アプリで「返信不要」にした予約(Gmail のラベル「返信不要」)は、返信済みと同じあつかい
+let NR_IDS = null;
+function noReplyIds() {
+  if (NR_IDS) return NR_IDS;
+  NR_IDS = {};
+  const l = GmailApp.getUserLabelByName('返信不要');
+  if (l) l.getThreads(0, 500).forEach(t => t.getMessages().forEach(m => { NR_IDS[m.getId()] = 1; }));
+  return NR_IDS;
+}
 function isReplied(b, sent) {
+  if (noReplyIds()[b.id]) return true;
   const e = norm(b.email), pat = b.mo + '/' + b.d + ' ';
   return sent.some(m => m.to.indexOf(e) >= 0 && m.body.indexOf(pat) >= 0);
 }

@@ -1,0 +1,26 @@
+// 予約通知の直し(2026-12-22)。Apps Script の「予約通知」に新しいファイルで足す。
+// いちばん下のファイルが勝つので、コード.gs の同じ名前の関数は、こちらに置きかわる。
+// 1) 返信を探す範囲を 10日 → 70日(前に返信した予約が「まだ返信していません」になっていた)
+// 2) アプリで「返信不要」にした予約(Gmail のラベル「返信不要」)は、返信済みと同じあつかい
+function sentIndex() {
+  const out = [];
+  GmailApp.search('in:sent subject:レッドハウス newer_than:70d', 0, 500).forEach(t =>
+    t.getMessages().forEach(m => {
+      if (norm(m.getFrom()) !== norm(STUDIO)) return;
+      out.push({ to: m.getTo().split(',').map(norm), body: m.getPlainBody().replace(/\s+/g, ' ') });
+    }));
+  return out;
+}
+let NR_IDS = null;
+function noReplyIds() {
+  if (NR_IDS) return NR_IDS;
+  NR_IDS = {};
+  const l = GmailApp.getUserLabelByName('返信不要');
+  if (l) l.getThreads(0, 500).forEach(t => t.getMessages().forEach(m => { NR_IDS[m.getId()] = 1; }));
+  return NR_IDS;
+}
+function isReplied(b, sent) {
+  if (noReplyIds()[b.id]) return true;
+  const e = norm(b.email), pat = b.mo + '/' + b.d + ' ';
+  return sent.some(m => m.to.indexOf(e) >= 0 && m.body.indexOf(pat) >= 0);
+}
