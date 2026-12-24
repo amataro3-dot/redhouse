@@ -34,7 +34,9 @@ h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block
 .hb{display:flex;gap:6px;flex:none}#logout{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:0 10px;font-size:14px}
 #reload{background:rgba(255,255,255,.18);color:#fff}
 .stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-.stat{background:rgba(0,0,0,.18);border-radius:14px;padding:10px 14px;flex:1 1 120px}
+.stat{background:rgba(0,0,0,.18);color:inherit;text-align:left;border:2px solid transparent;border-radius:14px;padding:8px 12px;flex:1 1 120px}
+.stat[aria-pressed=true]{border-color:#fff}
+.stat:active{background:rgba(0,0,0,.32)}
 .stat b{display:block;font-size:30px;line-height:1.1;font-weight:900}
 .stat span{font-size:13px;opacity:.9}
 #upd{font-size:13px;opacity:.85;margin-top:10px}
@@ -42,9 +44,9 @@ h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block
 <header><div class="hw">
 <div class="top"><h1><img src="banner.png" alt="STUDIO RED HOUSE" width="196" height="68"><span>予約</span></h1><div class="hb"><button id="reload" type="button">更新</button><button id="logout" type="button">ログアウト</button></div></div>
 <div class="stats">
-<div class="stat"><b id="sUn">–</b><span>未返信</span></div>
-<div class="stat"><b id="sUp">–</b><span>今後の予定</span></div>
-<div class="stat"><b id="sMsg">–</b><span>お客さんから連絡</span></div>
+<button type="button" class="stat" data-st="un" aria-pressed="false"><b id="sUn">–</b><span>未返信</span></button>
+<button type="button" class="stat" data-st="up" aria-pressed="false"><b id="sUp">–</b><span>今後の予定</span></button>
+<button type="button" class="stat" data-st="msg" aria-pressed="false"><b id="sMsg">–</b><span>お客さんから連絡</span></button>
 </div>
 <div id="upd">Gmailから読み込み中…</div>
 </div></header>
@@ -364,12 +366,13 @@ function render(){
   $('sUp').textContent=up.length;
   $('sMsg').textContent=fut.filter(b=>b.msgs.length).length;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===tab));
+  document.querySelectorAll('.stat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.st===tab));
   if(tab==='agg'){renderAgg();return}
-  const L=tab==='un'?fut.filter(b=>b.st==='un'):up;
+  const L=tab==='un'?fut.filter(b=>b.st==='un'):tab==='msg'?fut.filter(b=>b.msgs.length):up; // msg: 上の「お客さんから連絡」を押したときだけの一覧(タブはない)
   L.sort((a,c)=>a.key-c.key||(mins(a.start)||0)-(mins(c.start)||0));
   const dd=d=>(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）';
-  let h=tab==='up'?`<p class="rng">${dd(D[0])}〜${dd(D[D.length-1])}の予約</p>`:'',last=0;
-  if(!L.length){$('list').innerHTML=h+'<p class="empty">'+(tab==='un'?'未返信の予約はありません':'予約はありません')+'</p>';return}
+  let h=tab==='up'?`<p class="rng">${dd(D[0])}〜${dd(D[D.length-1])}の予約</p>`:tab==='msg'?'<p class="rng">お客さんから連絡が来ている予約</p>':'',last=0;
+  if(!L.length){$('list').innerHTML=h+'<p class="empty">'+(tab==='un'?'未返信の予約はありません':tab==='msg'?'お客さんからの連絡はありません':'予約はありません')+'</p>';return}
   for(const b of L){
     if(b.key!==last){last=b.key;const dt=new Date(b.y,b.mo-1,b.d);h+=`<div class="day">${b.mo}/${b.d}（${WD[dt.getDay()]}）${b.key===tk?'<small>今日</small>':''}</div>`}
     const stc=b.st==='ok'?'<span class="st ok">返信済み</span>':b.st==='owner'?'<span class="st ow">オーナー予約</span>':b.st==='nr'?'<span class="st ow">返信不要</span>':'<span class="st un">未返信</span>';
@@ -757,6 +760,12 @@ $('wClose').addEventListener('click',()=>$('wsheet').classList.remove('on'));
 $('wEd').addEventListener('click',()=>{if(saving)return;wEdit=!wEdit;form=null;wErr=null;renderWeek()});
 $('wList').addEventListener('click',wClick);$('wList').addEventListener('change',wChange);$('wList').addEventListener('input',wInput);$('wList').addEventListener('compositionend',wInput);
 $('wsheet').addEventListener('click',e=>{if(e.target.id==='wsheet'&&!wEdit)$('wsheet').classList.remove('on')}); // 編集中は、まわりを押しても閉じない
+document.querySelector('.stats').addEventListener('click',e=>{ // 上の数字を押したら、その一覧へ
+  const x=e.target.closest('[data-st]');if(!x)return;
+  tab=x.dataset.st;if(tab!=='msg')ls.set('rh-tab',tab);render();
+  const y=document.querySelector('main').getBoundingClientRect().top+scrollY;
+  scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
 document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x)return;tab=x.dataset.t;ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
 $('reload').addEventListener('click',()=>{load();if(tab==='agg')loadAgg()});
