@@ -1,0 +1,53 @@
+// 予約通知の直し 2(2026-12-24)。Gmail を読む量を減らす。
+// fix.gs の「70日分の返信を30分ごとに全部読む」で、Google の1日の上限をこえて通知が止まっていた。
+// 一度読んだ予約と返信は覚えておき、返信は予約ごとに検索して確かめる。
+function getBookings(days) {
+  const range = days > 7 ? 70 : days;
+  const cache = CacheService.getScriptCache(), out = [], add = {};
+  const list = GmailApp.search('subject:予約受け付けのお知らせ newer_than:' + range + 'd', 0, 400)
+    .map(t => ({ t: t, k: 'b1' + t.getId() + '_' + t.getLastMessageDate().getTime() }));
+  const have = {};
+  for (let i = 0; i < list.length; i += 100) Object.assign(have, cache.getAll(list.slice(i, i + 100).map(x => x.k)));
+  list.forEach(x => {
+    let bs = have[x.k] ? JSON.parse(have[x.k]) : null;
+    if (!bs) {
+      bs = [];
+      x.t.getMessages().forEach(m => {
+        if (norm(m.getFrom()) !== norm(STUDIO) || m.getSubject().indexOf('予約受け付けのお知らせ') < 0) return;
+        const b = parse(m); if (!b) return;
+        if (!b.start) oldTime(b, m.getPlainBody());
+        bs.push(b);
+      });
+      add[x.k] = JSON.stringify(bs);
+    }
+    bs.forEach(b => out.push(b));
+  });
+  const ks = Object.keys(add);
+  for (let i = 0; i < ks.length; i += 100) {
+    const o = {}; ks.slice(i, i + 100).forEach(k => { o[k] = add[k]; });
+    cache.putAll(o, 21600);
+  }
+  return out;
+}
+// 前の書き方「開始時間：12.5時 利用時間：2時間」
+function oldTime(b, body) {
+  const a = body.match(/開始時間[：:]\s*(\d{1,2}(?:\.\d+)?)時/), l = body.match(/利用時間[：:]\s*(\d{1,2}(?:\.\d+)?)時間/);
+  if (!a || !l) return;
+  const f = n => Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2), s = Math.round(a[1] * 60);
+  b.start = f(s); b.end = f(s + Math.round(l[1] * 60));
+}
+function sentIndex() { return []; }
+function isReplied(b, sent) {
+  const cache = CacheService.getScriptCache(), k = 'r1' + b.id;
+  if (cache.get(k)) return true;
+  if (noReplyIds()[b.id]) return true;
+  const e = norm(b.email), pat = b.mo + '/' + b.d + ' '; if (!e) return false;
+  const ok = GmailApp.search('in:sent subject:レッドハウス to:' + b.email + ' "' + b.mo + '/' + b.d + '" newer_than:70d', 0, 20)
+    .some(t => t.getMessages().some(m => norm(m.getFrom()) === norm(STUDIO)
+      && m.getTo().split(',').map(norm).indexOf(e) >= 0 && m.getPlainBody().replace(/\s+/g, ' ').indexOf(pat) >= 0));
+  if (ok) cache.put(k, '1', 21600);
+  return ok;
+}
+function send(subject, body) {
+  GmailApp.sendEmail(cfg().to, subject, body + '\n\n予約アプリ：https://redhouse.muddys-games.com/', { name: '予約通知' });
+}

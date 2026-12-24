@@ -81,23 +81,41 @@ function parse(msg) {
   };
 }
 function getBookings(days) {
-  const out = [];
-  GmailApp.search('subject:予約受け付けのお知らせ newer_than:' + days + 'd', 0, 200).forEach(t =>
-    t.getMessages().forEach(m => {
-      if (norm(m.getFrom()) !== norm(STUDIO) || m.getSubject().indexOf('予約受け付けのお知らせ') < 0) return;
-      const b = parse(m); if (b) out.push(b);
-    }));
+  const range = days > 7 ? 70 : days;
+  const cache = CacheService.getScriptCache(), out = [], add = {};
+  const list = GmailApp.search('subject:予約受け付けのお知らせ newer_than:' + range + 'd', 0, 400)
+    .map(t => ({ t: t, k: 'b1' + t.getId() + '_' + t.getLastMessageDate().getTime() }));
+  const have = {};
+  for (let i = 0; i < list.length; i += 100) Object.assign(have, cache.getAll(list.slice(i, i + 100).map(x => x.k)));
+  list.forEach(x => {
+    let bs = have[x.k] ? JSON.parse(have[x.k]) : null;
+    if (!bs) {
+      bs = [];
+      x.t.getMessages().forEach(m => {
+        if (norm(m.getFrom()) !== norm(STUDIO) || m.getSubject().indexOf('予約受け付けのお知らせ') < 0) return;
+        const b = parse(m); if (!b) return;
+        if (!b.start) oldTime(b, m.getPlainBody());
+        bs.push(b);
+      });
+      add[x.k] = JSON.stringify(bs);
+    }
+    bs.forEach(b => out.push(b));
+  });
+  const ks = Object.keys(add);
+  for (let i = 0; i < ks.length; i += 100) {
+    const o = {}; ks.slice(i, i + 100).forEach(k => { o[k] = add[k]; });
+    cache.putAll(o, 21600);
+  }
   return out;
 }
-function sentIndex() {
-  const out = [];
-  GmailApp.search('in:sent subject:レッドハウス newer_than:70d', 0, 500).forEach(t =>
-    t.getMessages().forEach(m => {
-      if (norm(m.getFrom()) !== norm(STUDIO)) return;
-      out.push({ to: m.getTo().split(',').map(norm), body: m.getPlainBody().replace(/\s+/g, ' ') });
-    }));
-  return out;
+// 前の書き方「開始時間：12.5時 利用時間：2時間」
+function oldTime(b, body) {
+  const a = body.match(/開始時間[：:]\s*(\d{1,2}(?:\.\d+)?)時/), l = body.match(/利用時間[：:]\s*(\d{1,2}(?:\.\d+)?)時間/);
+  if (!a || !l) return;
+  const f = n => Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2), s = Math.round(a[1] * 60);
+  b.start = f(s); b.end = f(s + Math.round(l[1] * 60));
 }
+function sentIndex() { return []; }
 // アプリで「返信不要」にした予約(Gmail のラベル「返信不要」)は、返信済みと同じあつかい
 let NR_IDS = null;
 function noReplyIds() {
@@ -108,9 +126,15 @@ function noReplyIds() {
   return NR_IDS;
 }
 function isReplied(b, sent) {
+  const cache = CacheService.getScriptCache(), k = 'r1' + b.id;
+  if (cache.get(k)) return true;
   if (noReplyIds()[b.id]) return true;
-  const e = norm(b.email), pat = b.mo + '/' + b.d + ' ';
-  return sent.some(m => m.to.indexOf(e) >= 0 && m.body.indexOf(pat) >= 0);
+  const e = norm(b.email), pat = b.mo + '/' + b.d + ' '; if (!e) return false;
+  const ok = GmailApp.search('in:sent subject:レッドハウス to:' + b.email + ' "' + b.mo + '/' + b.d + '" newer_than:70d', 0, 20)
+    .some(t => t.getMessages().some(m => norm(m.getFrom()) === norm(STUDIO)
+      && m.getTo().split(',').map(norm).indexOf(e) >= 0 && m.getPlainBody().replace(/\s+/g, ' ').indexOf(pat) >= 0));
+  if (ok) cache.put(k, '1', 21600);
+  return ok;
 }
 function inboxMessages() {
   const out = [];
