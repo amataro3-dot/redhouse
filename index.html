@@ -341,8 +341,8 @@ function parse(m){
 }
 function replied(b){
   if(b.owner)return'owner';
-  const e=norm(b.email),pat=b.mo+'/'+b.d;
-  if(sent.some(m=>m.to.some(a=>norm(a)===e)&&/\s/.test((m.snippet.split(pat)[1]||'x')[0])))return'ok';
+  const e=norm(b.email),pat=new RegExp('(^|\\D)'+b.mo+'/'+b.d+'\\s'); // 前が数字なら別の日(12/25 の中の 2/25)
+  if(sent.some(m=>m.to.some(a=>norm(a)===e)&&pat.test(m.snippet)))return'ok';
   return nrSet.has(b.id)?'nr':'un'; // nr: 返信不要(電話予約・自分たちの予約など。予約メールに Gmail のラベル「返信不要」)
 }
 function contacts(b){const e=norm(b.email);return inbox.filter(m=>norm(m.from)===e&&m.date>=+b.recv).sort((a,c)=>c.date-a.date)}

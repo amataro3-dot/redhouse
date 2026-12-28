@@ -1,0 +1,14 @@
+// 予約通知の直し 3(2026-12-28)。Apps Script の「予約通知」のいちばん下に、新しいファイル fix3.gs で足す(fix2.gs より下)。
+// 返信済みかを見るとき、「12/25」の中の「2/25」を同じ日とまちがえないようにする(1月と11月も同じ)。
+function isReplied(b, sent) {
+  const cache = CacheService.getScriptCache(), k = 'r2' + b.id;
+  if (cache.get(k)) return true;
+  if (noReplyIds()[b.id]) return true;
+  const e = norm(b.email), pat = new RegExp('(^|\\D)' + b.mo + '/' + b.d + ' '); // 前が数字なら別の日(12/25 の中の 2/25)
+  if (!e) return false;
+  const ok = GmailApp.search('in:sent subject:レッドハウス to:' + b.email + ' "' + b.mo + '/' + b.d + '" newer_than:70d', 0, 20)
+    .some(t => t.getMessages().some(m => norm(m.getFrom()) === norm(STUDIO)
+      && m.getTo().split(',').map(norm).indexOf(e) >= 0 && pat.test(m.getPlainBody().replace(/\s+/g, ' '))));
+  if (ok) cache.put(k, '1', 21600);
+  return ok;
+}
