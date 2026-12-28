@@ -33,8 +33,9 @@ h1{margin:0;font-size:clamp(22px,5vw,30px);line-height:1.1;font-weight:900;displ
 h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block}
 .hb{display:flex;gap:6px;flex:none}#logout{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:0 10px;font-size:14px}
 #reload{background:rgba(255,255,255,.18);color:#fff}
-.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-.stat{background:rgba(0,0,0,.18);color:inherit;text-align:left;border:2px solid transparent;border-radius:14px;padding:8px 12px;flex:1 1 120px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+@media (min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:rgba(0,0,0,.18);color:inherit;text-align:left;border:2px solid transparent;border-radius:14px;padding:8px 12px}
 .stat[aria-pressed=true]{border-color:#fff}
 .stat:active{background:rgba(0,0,0,.32)}
 .stat b{display:block;font-size:30px;line-height:1.1;font-weight:900}
@@ -47,6 +48,7 @@ h1 img{width:min(100%,240px);height:auto;image-rendering:pixelated;display:block
 <button type="button" class="stat" data-st="un" aria-pressed="false"><b id="sUn">–</b><span>未返信</span></button>
 <button type="button" class="stat" data-st="up" aria-pressed="false"><b id="sUp">–</b><span>今後の予定</span></button>
 <button type="button" class="stat" data-st="msg" aria-pressed="false"><b id="sMsg">–</b><span>お客さんから連絡</span></button>
+<button type="button" class="stat" data-st="due" aria-pressed="false"><b id="sDue">–</b><span>キャンセル未払い</span></button>
 </div>
 <div id="upd">Gmailから読み込み中…</div>
 </div></header>
@@ -142,6 +144,7 @@ textarea{width:100%;min-height:210px;font:16px/1.6 inherit;font-family:inherit;c
 <div id="nsheet" role="dialog" aria-modal="true" aria-labelledby="nT"><div class="pan">
 <h2 id="nT">通知の設定</h2>
 <div class="to">通知メールの送り先：<span id="nTo">–</span></div>
+<div class="nit"><div class="nrow">このスマホを使う人</div><div class="who" id="nWho" style="margin:8px 0 0"></div></div>
 <div class="nit"><div class="nrow">未返信のお知らせ<input type="checkbox" id="nRemind"></div><small>予約が届いて、決めた時間たっても返信していないとき</small>
 <select id="nHours"><option value="1">1時間たったら</option><option value="2">2時間たったら</option><option value="3">3時間たったら</option><option value="6">6時間たったら</option><option value="12">12時間たったら</option></select></div>
 <div class="nit"><div class="nrow">お客さんからの連絡<input type="checkbox" id="nContact"></div><small>予約した人からメール（遅刻・キャンセルなど）が来たとき</small></div>
@@ -202,6 +205,16 @@ textarea{width:100%;min-height:210px;font:16px/1.6 inherit;font-family:inherit;c
 .addf{display:block;width:100%;margin:12px 0 4px;background:none;border:1.5px dashed var(--mute);color:var(--ink);font-size:15px;font-weight:700}
 .rw.fe .n{font-size:16px}.fr{display:flex;align-items:center;gap:10px}.fr button{background:var(--line);color:var(--ink);font-size:14px;padding:0 12px;min-height:40px}
 .pb>.fm{margin-top:12px}
+.by{font-size:13px;color:var(--mute);margin-top:2px}
+.chip.du{background:var(--warnbg);color:var(--warn);font-weight:700}.chip.pd{background:var(--okbg);color:var(--ok);font-weight:700}.chip.ex{background:light-dark(#e6eefb,#1b2a42);color:light-dark(#1f4f96,#a9c8f7);font-weight:700}
+.nx{font-size:14px;font-weight:700;color:var(--ok);margin-top:2px}.ds{font-size:15px;color:var(--mute)}
+.rr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}.rr button{font-size:14px;padding:0 12px;width:100%;background:var(--line);color:var(--ink)}.rr .pay{background:var(--red);color:#fff;font-weight:700;font-size:15px}.rr .del{background:none;border:1px solid var(--line);color:var(--mute)}
+.adds{display:flex;gap:8px;margin:12px 0 4px}.adds .addf{margin:0;padding:0 4px}
+.ti{width:100%;font:16px inherit;font-family:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.fm .cs{margin-bottom:8px}.seg.cs button{flex:1 1 0;padding:8px 2px;font-weight:700;line-height:1.35}.cs small{display:block;font-size:15px;font-weight:900}.cs em{display:block;font-style:normal;font-size:12px;font-weight:500;opacity:.75}
+.bk .fm{margin:10px 0 0}
+.who{display:flex;gap:10px;margin:14px 0 6px}.who button{flex:1;min-height:64px;font-size:20px;font-weight:900;background:var(--red2);color:var(--ink)}.who button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#usheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}#usheet.on{display:flex}
 .fm{background:var(--red2);border-radius:14px;padding:12px;margin-bottom:12px}
 .fm .l{font-size:14px;font-weight:700;margin:0 0 6px}.fm .l+*{margin-bottom:12px}
 .seg,.tt,.fb{display:flex;gap:8px;align-items:center}.seg button{flex:1 1 auto;padding:0 4px;background:var(--card);color:var(--ink);font-size:15px;border:1px solid var(--line)}.seg .on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
@@ -215,6 +228,11 @@ textarea{width:100%;min-height:210px;font:16px/1.6 inherit;font-family:inherit;c
 <div id="wsheet" role="dialog" aria-modal="true" aria-labelledby="wT"><div class="pan">
 <div class="ph"><h2 id="wT"></h2><div class="hbs"><button type="button" class="ed" id="wEd">編集</button><button type="button" id="wClose">閉じる</button></div></div>
 <div class="pb" id="wList"></div><div class="pf" id="wSum"></div>
+</div></div>
+<div id="usheet" role="dialog" aria-modal="true" aria-labelledby="uT"><div class="pan">
+<h2 id="uT">使う人</h2>
+<p style="margin:8px 0 0;color:var(--mute)">このスマホを使う人を選んでください。返信や編集をしたときに、アプリの中に名前が出ます（お客さんには見えません）。</p>
+<div class="who" id="uWho"></div><div class="hint">あとから「通知の設定」の上で変えられます</div>
 </div></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pan">
 <h2 id="shT">予約確認メール</h2>
@@ -246,8 +264,9 @@ const addrs=s=>(String(s||'').match(/[^\s<>,"]+@[^\s<>,"]+/g)||[]);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const gmailLink=t=>'https://mail.google.com/mail/?authuser='+encodeURIComponent(STUDIO)+'#all/'+encodeURIComponent(t);
 const WD='日月火水木金土';
+const WHO=['まこと','みつる'];let who=ls.get('rh-who','');if(!WHO.includes(who))who=''; // このスマホを使う人
 
-let token=ls.get('rh-token',null),tokenClient=null,books=[],sent=[],inbox=[],nrId='',nrSet=new Set(),tab=['un','up','agg'].includes(ls.get('rh-tab','un'))?ls.get('rh-tab','un'):'un',cur=null,sending=false,loading=false;
+let token=ls.get('rh-token',null),tokenClient=null,books=[],sent=[],inbox=[],nrSet=new Set(),byMap={},dueBooks=[],pf=null,tab=['un','up','agg'].includes(ls.get('rh-tab','un'))?ls.get('rh-tab','un'):'un',cur=null,sending=false,loading=false;
 let cache=ls.get('rh-cache2',{}); // メールは中身が変わらないので id ごとに覚えておく
 const clientId=()=>CLIENT_ID||ls.get('rh-client','');
 
@@ -358,16 +377,19 @@ function upDays(){
 }
 
 /* ---------- 画面 ---------- */
-function render(){
+function render(auto){ // auto: 自動の読み直し
   const tk=todayKey(),D=upDays(),ek=dkey(D[D.length-1]);
   for(const b of books){b.st=replied(b);b.msgs=contacts(b)}
   const fut=books.filter(b=>b.key>=tk),up=fut.filter(b=>b.key<=ek); // fut: 未返信に使う(来月以降もふくむ) / up: 今後の予定
   $('sUn').textContent=fut.filter(b=>b.st==='un').length;
   $('sUp').textContent=up.length;
   $('sMsg').textContent=fut.filter(b=>b.msgs.length).length;
+  $('sDue').textContent=edReady?unpaid().length:'–';
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===tab));
   document.querySelectorAll('.stat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.st===tab));
   if(tab==='agg'){renderAgg();return}
+  if(auto&&pf&&$('list').contains(document.activeElement))return; // 金額を打っているあいだは作り直さない
+  if(tab==='due'){renderDue();return}
   const L=tab==='un'?fut.filter(b=>b.st==='un'):tab==='msg'?fut.filter(b=>b.msgs.length):up; // msg: 上の「お客さんから連絡」を押したときだけの一覧(タブはない)
   L.sort((a,c)=>a.key-c.key||(mins(a.start)||0)-(mins(c.start)||0));
   const dd=d=>(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）';
@@ -375,12 +397,12 @@ function render(){
   if(!L.length){$('list').innerHTML=h+'<p class="empty">'+(tab==='un'?'未返信の予約はありません':tab==='msg'?'お客さんからの連絡はありません':'予約はありません')+'</p>';return}
   for(const b of L){
     if(b.key!==last){last=b.key;const dt=new Date(b.y,b.mo-1,b.d);h+=`<div class="day">${b.mo}/${b.d}（${WD[dt.getDay()]}）${b.key===tk?'<small>今日</small>':''}</div>`}
-    const stc=b.st==='ok'?'<span class="st ok">返信済み</span>':b.st==='owner'?'<span class="st ow">オーナー予約</span>':b.st==='nr'?'<span class="st ow">返信不要</span>':'<span class="st un">未返信</span>';
+    const stc=b.st==='ok'?`<span class="st ok">返信済み${byMap[b.id]&&!nrSet.has(b.id)?'・'+byMap[b.id]:''}</span>`:b.st==='owner'?'<span class="st ow">オーナー予約</span>':b.st==='nr'?`<span class="st ow">返信不要${byMap[b.id]?'・'+byMap[b.id]:''}</span>`:'<span class="st un">未返信</span>';
     h+=`<div class="bk ${b.st}"><div class="r1"><div><div class="tm">${esc(b.start)}〜${esc(b.end)}</div><div class="nm">${esc(b.name)} 様</div></div>${stc}</div>
 <div class="chips"><span class="chip">${esc(b.chip)}</span>${b.isNew?'<span class="chip">新規</span>':b.member?`<span class="chip">会員 ${esc(b.member)}</span>`:''}${b.tel?`<span class="chip">${esc(b.tel)}</span>`:''}</div>
 ${b.memo?`<div class="memo">特記事項：${esc(b.memo)}</div>`:''}
 ${b.msgs.map(ms=>`<div class="msg"><div class="mr"><div>お客さんから連絡あり：${esc(ms.snippet.slice(0,80))} <a href="${esc(gmailLink(ms.thread))}" target="_blank" rel="noopener">開く</a></div><button type="button" data-ar="${esc(ms.id)}">確認した</button></div></div>`).join('')}
-<div class="acts">${b.st==='un'?`<button type="button" data-r="${esc(b.id)}">${b.key<tk?'確認メールを作る':'予約承りましたを送る'}</button><button type="button" class="nr" data-nr="1" data-id="${esc(b.id)}">返信不要にする</button>`:b.st==='nr'?`<button type="button" class="nr" data-nr="0" data-id="${esc(b.id)}">もとに戻す</button>`:''}<a href="${esc(gmailLink(b.thread))}" target="_blank" rel="noopener">Gmailで見る</a></div></div>`;
+${dueCard(b)}<div class="acts">${b.st==='un'?`<button type="button" data-r="${esc(b.id)}">${b.key<tk?'確認メールを作る':'予約承りましたを送る'}</button><button type="button" class="nr" data-nr="1" data-id="${esc(b.id)}">返信不要にする</button>`:b.st==='nr'?`<button type="button" class="nr" data-nr="0" data-id="${esc(b.id)}">もとに戻す</button>`:''}<a href="${esc(gmailLink(b.thread))}" target="_blank" rel="noopener">Gmailで見る</a></div></div>`;
   }
   $('list').innerHTML=h;
 }
@@ -409,37 +431,53 @@ function aggItem(b){const r=RATE.find(x=>x[0]===b.chip);return money({key:b.key,
 
 /* 変更・キャンセルの記録: スタジオの Gmail に、1回ごとに小さなメールを足して残す(送信はしない。受信トレイにも出ない)。
    中身は「RH1 {id:予約メールの id, t:時刻, x:キャンセルか, ed:{kind,start,end} か null, r:レンタル代}」。同じ id は t がいちばん新しいものを使う。
-   キャンセル代は予約とは関係なく日にちにつける: 「RH1 {id:'fee:…', t, d:20261216, y:金額}」(y が 0 なら消したもの)。 */
+   キャンセル代は予約とは関係なく日にちにつける: 「RH1 {id:'fee:…', t, d:20261216, y:金額}」(y が 0 なら消したもの)。
+   by: 編集した人(WHO のどちらか)。前の記録にはない。
+   due: キャンセル代をもらう予約につける(x といっしょ)。{y:金額, k:'半額'|'全額', n:名前, d:使う日, s,e:時間, kd:区分, em:メール, tl:電話,
+        pd:払った日(0 は未払い), py:払った金額, pb,pt:払ったにした人と時刻, h:一覧から消した}。払ったら、払った日のキャンセル代に入る。
+   利用の追加(電話・飛び込み): 「RH1 {id:'add:…', t, by, d:20261229, n:名前, ed:{kind,start,end}, r, del:消した}」。 */
 const ED_SUBJ='rhedit 集計の記録（消さないでください）';
-ls.del('rh-edit1'); // 前の版の記録(レンタル代・キャンセル代がない)
-let edC=ls.get('rh-edit2',{}),edM={}; // edC: 記録メールの id ごと / edM: 予約ごとの最新
+ls.del('rh-edit1');ls.del('rh-edit2'); // 前の版の記録(未払い・利用の追加・編集した人がない)
+let edReady=!!ls.get('rh-edit3',null),edFull=false,edC=ls.get('rh-edit3',{}),edM={}; // edC: 記録メールの id ごと / edM: 予約ごとの最新
 const yenOk=n=>{n=Math.round(+n);return n>0&&n<1e7?n:0};
 function edBuild(){edM={};for(const k in edC){const e=edC[k];if(e&&(!edM[e.id]||e.t>edM[e.id].t))edM[e.id]=e}}
 edBuild();
-async function edLoad(from){
-  const list=await ids('subject:rhedit after:'+Math.floor(from/1000),3000),has=new Set(list.map(x=>x.id));
+const whoOk=w=>WHO.includes(w)?w:'',str=(v,n)=>String(v??'').slice(0,n);
+function edParse(j){
+  const id=String(j.id),t=+j.t||0,by=whoOk(j.by);
+  if(/^fee:/.test(id))return{id,t,by,d:+j.d||0,y:yenOk(j.y)};
+  const e={id,t,by,r:yenOk(j.r),x:!!j.x,ed:j.ed&&RATE.some(q=>q[1]===j.ed.kind)&&mins(j.ed.start)>=0&&mins(j.ed.end)>=0?{kind:j.ed.kind,start:j.ed.start,end:j.ed.end}:null},u=j.due;
+  if(/^add:/.test(id)){e.d=+j.d||0;e.n=str(j.n,40);e.del=!!j.del||!e.ed}
+  if(e.x&&u&&yenOk(u.y))e.due={y:yenOk(u.y),k:str(u.k,4),n:str(u.n,60),d:+u.d||0,s:str(u.s,5),e:str(u.e,5),kd:str(u.kd,8),em:str(u.em,120),tl:str(u.tl,20),pd:+u.pd||0,py:yenOk(u.py),pb:whoOk(u.pb),pt:+u.pt||0,h:!!u.h};
+  return e;
+}
+async function edLoad(from){ // from が 0 なら全部(未払いは、前の月の分も出すため)
+  const list=await ids('subject:rhedit'+(from?' after:'+Math.floor(from/1000):''),20000),has=new Set(list.map(x=>x.id));
   await pool(list.filter(x=>!(x.id in edC)),async x=>{
     const r=await api('messages/'+x.id+'?format=full'),m=bodyText(r.payload).match(/RH1 (\{.*\})/);let e=null;
-    if(m&&norm(addrs(hdr(r,'From'))[0])===norm(STUDIO))try{const j=JSON.parse(m[1]);
-      e=/^fee:/.test(j.id)?{id:String(j.id),t:+j.t||0,d:+j.d||0,y:yenOk(j.y)}:{id:String(j.id),t:+j.t||0,r:yenOk(j.r),x:!!j.x,ed:j.ed&&RATE.some(q=>q[1]===j.ed.kind)&&mins(j.ed.start)>=0&&mins(j.ed.end)>=0?{kind:j.ed.kind,start:j.ed.start,end:j.ed.end}:null}}catch(_){}
+    if(m&&norm(addrs(hdr(r,'From'))[0])===norm(STUDIO))try{e=edParse(JSON.parse(m[1]))}catch(_){}
     edC[x.id]=e;
   });
   // Gmail で消された記録は、こちらでも消す(足したばかりの記録は、検索に出るまで少し待つ)
-  for(const k in edC)if(!has.has(k)&&(!edC[k]||(edC[k].t>from+864e5&&edC[k].t<Date.now()-6e5)))delete edC[k];
-  edBuild();ls.set('rh-edit2',edC);
+  for(const k in edC)if(!has.has(k)&&(edC[k]?(edC[k].t>from+864e5&&edC[k].t<Date.now()-6e5):!from))delete edC[k];
+  edReady=true;edBuild();ls.set('rh-edit3',edC);
 }
 async function edPut(e,head){ // 記録を1つ足す
-  e={...e,t:Math.max(Date.now(),((edM[e.id]||{}).t||0)+1)};
+  e={...e,by:who,t:Math.max(Date.now(),((edM[e.id]||{}).t||0)+1)};
   const text=head+'\n\n予約アプリの集計の記録です。消すと、集計がもとに戻ります。\n\nRH1 '+JSON.stringify(e);
   const raw=u8b64('From: '+STUDIO+'\r\n'+mime(STUDIO,ED_SUBJ,text)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const r=await api('messages',{method:'POST',body:JSON.stringify({raw})});
-  edC[r.id]=e;edBuild();ls.set('rh-edit2',edC);
+  edC[r.id]=e;edBuild();ls.set('rh-edit3',edC);
 }
-const edSave=(b,x,ed,r)=>edPut({id:b.id,x,ed,r},`${Math.floor(b.key/100)%100}/${b.d} ${b.name}様 ${[x?'キャンセル':'',ed?`変更 ${ed.kind} ${ed.start}〜${ed.end}`:'',r?'レンタル '+yen(r):''].filter(Boolean).join('・')||'もとに戻す'}`);
-const feeSave=(id,d,y)=>edPut({id,d,y},`${Math.floor(d/100)%100}/${d%100} キャンセル代 ${y?yen(y):'を消した'}`);
+const md=k=>Math.floor(k/100)%100+'/'+k%100,mdw=k=>md(k)+'('+WD[new Date(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100).getDay()]+')';
+const edSave=(b,x,ed,r,due)=>edPut({id:b.id,x,ed,r,...(x&&due?{due}:{})},`${md(b.key)} ${b.name}様 ${[x?'キャンセル':'',x&&due?`キャンセル代 ${yen(due.y)}（${due.pd?md(due.pd)+' に支払い '+yen(due.py):'未払い'}）`:'',ed?`変更 ${ed.kind} ${ed.start}〜${ed.end}`:'',r?'レンタル '+yen(r):''].filter(Boolean).join('・')||'もとに戻す'}`);
+const addSave=(id,d,n,ed,r,del)=>edPut({id,d,n,ed,r,...(del?{del:true}:{})},`${md(d)} ${n||'名前なし'} 利用の追加${del?'を消した':` ${ed.kind} ${ed.start}〜${ed.end}`+(r?'・レンタル '+yen(r):'')}`);
+const feeSave=(id,d,y)=>edPut({id,d,y},`${md(d)} キャンセル代 ${y?yen(y):'を消した'}`);
 function aggView(id){
-  const o=aggC[id],e=edM[id];if(!o)return null;
-  const b={...o,id,x:!!(e&&e.x),ed:!!(e&&e.ed),rent:e&&e.r||0};return e&&e.ed?money({...b,...e.ed}):b;
+  const e=edM[id];
+  if(/^add:/.test(id))return e&&!e.del?money({key:e.d,d:e.d%100,name:e.n,...e.ed,id,x:false,ed:false,add:true,rent:e.r,by:e.by,t:e.t}):null;
+  const o=aggC[id];if(!o)return null;
+  const b={...o,id,x:!!(e&&e.x),ed:!!(e&&e.ed),rent:e&&e.r||0,due:e&&e.x&&e.due||null};if(e&&(b.x||b.ed||b.rent)){b.by=e.by;b.t=e.t}return e&&e.ed?money({...b,...e.ed}):b;
 }
 function weeks(o){ // [[1,6],[7,13],…]
   const n=new Date(o.y,o.m,0).getDate(),W=[];
@@ -448,10 +486,11 @@ function weeks(o){ // [[1,6],[7,13],…]
 }
 const pay=b=>(b.yen||0)+(b.rent||0); // その予約で払う金額(スタジオ代+レンタル)
 const feeSum=F=>F.reduce((a,f)=>a+f.y,0),total=(L,F)=>L.reduce((a,b)=>a+pay(b),0)+feeSum(F);
-const fees=(a,z)=>Object.values(edM).filter(e=>e.d&&e.y&&Math.floor(e.d/100)===ym(aggM)&&e.d%100>=a&&e.d%100<=z).map(e=>({id:e.id,d:e.d%100,y:e.y})).sort((p,q)=>p.id<q.id?-1:1); // キャンセル代
+const fees=(a,z)=>Object.values(edM).filter(e=>e.d&&e.y&&Math.floor(e.d/100)===ym(aggM)&&e.d%100>=a&&e.d%100<=z).map(e=>({id:e.id,d:e.d%100,y:e.y,by:e.by,t:e.t}))
+  .concat(Object.values(edM).filter(e=>e.due&&e.due.pd&&Math.floor(e.due.pd/100)===ym(aggM)&&e.due.pd%100>=a&&e.due.pd%100<=z).map(e=>({id:e.id,d:e.due.pd%100,y:e.due.py,due:e.due,by:e.due.pb,t:e.due.pt}))).sort((p,q)=>p.id<q.id?-1:1); // キャンセル代(日にちに入れたもの + 払った未払い)
 const aggSum=L=>L.reduce((a,b)=>a+(b.yen||0),0),aggHrs=L=>L.reduce((a,b)=>a+(b.yen==null?0:b.h),0);
 const dl=d=>aggM.m+'/'+d+'('+WD[new Date(aggM.y,aggM.m-1,d).getDay()]+')';
-const inAll=(a,z)=>(aggData[ym(aggM)]||[]).map(aggView).filter(b=>b&&b.d>=a&&b.d<=z); // キャンセルもふくむ
+const inAll=(a,z)=>(aggData[ym(aggM)]||[]).concat(Object.keys(edM).filter(i=>/^add:/.test(i)&&Math.floor(edM[i].d/100)===ym(aggM))).map(aggView).filter(b=>b&&b.d>=a&&b.d<=z); // キャンセルもふくむ
 const inW=(a,z)=>inAll(a,z).filter(b=>!b.x);
 const todayIn=()=>{const k=todayKey(),s=ym(aggM)*100;return k<s?0:k-s}; // この月の何日目か(先の月は0、前の月は99より大きい)
 function sumRow(L,F){const G=L.filter(b=>b.yen!=null);return`<div class="sum"><span>合計 <small>${G.length}件・${hrs(aggHrs(G))}</small></span><b>${yen(total(L,F))}</b></div>`}
@@ -479,11 +518,30 @@ function formHtml(b){
   const F=form,o=(v,on)=>`<option value="${v}"${on?' selected':''}>${hm(v)}</option>`;
   const st=new Set(),en=new Set();for(let m=0;m<1440;m+=30)st.add(m);if(F.s!=null){st.add(F.s);for(let n=30;n<=720;n+=30)en.add(n);en.add(F.n)}
   const r=RATE.find(x=>x[1]===F.kind),ok=r&&F.s!=null,up=x=>[...x].sort((p,q)=>p-q);
-  return`<div class="fm"><div class="l">区分</div><div class="seg">${RATE.map(x=>`<button type="button" data-k="${x[1]}" aria-pressed="${x[1]===F.kind}">${x[1]}</button>`).join('')}</div>
+  return`<div class="fm">${F.add?`<div class="l" style="font-size:16px">利用を${edM[F.id]?'変更':'追加'}（電話・飛び込み）</div><div class="l">名前（なくてもOK）</div><input class="ti" id="fN" maxlength="40" autocomplete="off" aria-label="名前" value="${esc(F.name)}"${saving?' disabled':''}>`:''}<div class="l">区分</div><div class="seg">${RATE.map(x=>`<button type="button" data-k="${x[1]}" aria-pressed="${x[1]===F.kind}">${x[1]}</button>`).join('')}</div>
 <div class="l">時間</div><div class="tt"><select id="fS" aria-label="開始時間">${F.s==null?'<option value="">えらぶ</option>':''}${up(st).map(v=>o(v,v===F.s)).join('')}</select>〜<select id="fE" aria-label="終了時間"${F.s==null?' disabled':''}>${up(en).map(n=>`<option value="${n}"${n===F.n?' selected':''}>${hm(F.s+n)}</option>`).join('')}</select></div>
 <div class="np"><span>料金${ok?`（${hrs(F.n/60)}）`:''}</span><b>${ok?yen(r[2]*F.n/60):'—'}</b></div>
-<div class="fb"><button type="button" data-a="no"${saving?' disabled':''}>やめる</button><button type="button" class="s" data-a="save"${!ok||saving?' disabled':''}>${saving?'保存中…':'保存する'}</button></div></div>`;
+<div class="fb"><button type="button" data-a="no"${saving?' disabled':''}>やめる</button><button type="button" class="s" data-a="save"${!ok||saving?' disabled':''}>${saving?'保存中…':F.add&&!edM[F.id]?'追加する':'保存する'}</button></div></div>`;
 }
+/* キャンセル代: なし・半額・全額は自分で選ぶ(ホームページの決まりを小さく出す) */
+const CX=[['なし',0,'7日前まで'],['半額',.5,'6〜2日前'],['全額',1,'前日・当日']];
+function cancelHtml(b){
+  const F=form,dis=saving?' disabled':'';
+  return`<div class="fm"><div class="l">キャンセル代</div><div class="seg cs">${CX.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${F.k===c[0]}"${saving||(c[1]&&!b.yen)?' disabled':''}>${c[0]}<small>${c[1]&&!b.yen?'—':yen((b.yen||0)*c[1])}</small><em>${c[2]}</em></button>`).join('')}</div>
+<div class="hint">${b.yen?'連絡が来た日で選んでください。半額・全額は「未払い」に入ります':'区分か時間が読めないので、金額が出せません。先に「変更」で入れてください'}</div>
+<div class="fb"><button type="button" data-a="no"${dis}>やめる</button><button type="button" class="s" data-a="save"${!F.k||saving?' disabled':''}>${saving?'保存中…':b.x?'保存する':'キャンセルにする'}</button></div></div>`;
+}
+async function contactOf(id){ // 予約メールのアドレスと電話(次の予約とつなげるため)。スタジオのアドレスの予約は、だれのものかわからないので空にする
+  const b=parse(await getMeta(id,true));return b&&!b.owner?{em:b.email,tl:b.tel}:{em:'',tl:''};
+}
+const cancelSave=(b,k)=>wRun(b.id,async()=>{
+  const c=CX.find(x=>x[0]===k),e=edM[b.id]||{};let due=null;
+  if(c[1])due={y:Math.round(b.yen*c[1]),k,n:b.name,d:b.key,s:b.start,e:b.end,kd:b.kind,...(e.due?{em:e.due.em,tl:e.due.tl}:await contactOf(b.id)),pd:0,py:0,pb:'',pt:0,h:false};
+  await edSave(b,true,e.ed||null,e.r||0,due);
+});
+const nameH=b=>b.name?esc(b.name)+' 様':'名前なし';
+const tm=t=>{const d=new Date(t);return d.getMonth()+1+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const byH=o=>o.by?`<div class="by">${o.by} ${tm(o.t)}</div>`:'';
 const VMAX=999999;
 function yenForm(title,min,step){ // 金額だけの入力(レンタル・キャンセル代)
   const v=form.v,dis=saving?' disabled':'';
@@ -497,16 +555,16 @@ function renderWeek(){
     const l=A.filter(b=>b.d===d).sort((x,y)=>(mins(x.start)||0)-(mins(y.start)||0)),g=l.filter(b=>!b.x),fd=FE.filter(f=>f.d===d);if(!l.length&&!fd.length&&!wEdit)continue; // 編集中は、予約がない日も出す(キャンセル代を足せるように)
     h+=`<div class="dh"><span>${dl(d)}${d===t?'<i>今日</i>':d>t?'<i>予定</i>':''}</span><small>${g.length}件　${yen(total(g,fd))}</small></div>`;
     for(const b of l){
-      h+=`<div class="it" data-id="${esc(b.id)}"><div class="rw${b.x?' x':''}"><div><div class="n"><span class="nm2">${esc(b.name)} 様</span><span class="chip">${esc(b.kind||'区分なし')}</span>${b.x?'<span class="chip cx">キャンセル</span>':b.ed?'<span class="chip md">変更あり</span>':''}</div><div class="t">${b.start?esc(b.start)+'〜'+esc(b.end):'時間が読めません'}${b.h?`（${hrs(b.h)}）`:''}</div>${b.rent?`<div class="ad">＋レンタル ${yen(b.rent)}</div>`:''}</div><div class="p">${b.yen==null&&!b.rent?'—':yen(pay(b))}</div></div>`;
+      h+=`<div class="it" data-id="${esc(b.id)}"><div class="rw${b.x?' x':''}"><div><div class="n"><span class="nm2">${nameH(b)}</span><span class="chip">${esc(b.kind||'区分なし')}</span>${b.x?'<span class="chip cx">キャンセル</span>'+(b.due?b.due.pd?'<span class="chip pd">支払い済み</span>':'<span class="chip du">未払い</span>':''):b.add?'<span class="chip ex">追加</span>':b.ed?'<span class="chip md">変更あり</span>':''}</div><div class="t">${b.start?esc(b.start)+'〜'+esc(b.end):'時間が読めません'}${b.h?`（${hrs(b.h)}）`:''}</div>${b.rent?`<div class="ad">＋レンタル ${yen(b.rent)}</div>`:''}${b.due?`<div class="ad">キャンセル代 ${yen(b.due.pd?b.due.py:b.due.y)}（${esc(b.due.k)}）</div>`:''}${byH(b)}</div><div class="p">${b.yen==null&&!b.rent?'—':yen(pay(b))}</div></div>`;
       if(wEdit){
         const dis=saving?' disabled':'';
-        h+=errHtml(b.id)+(form&&form.id===b.id?(form.rent?yenForm('レンタル代',0,RENT):formHtml(b)):`<div class="eb">${saving===b.id?'<button type="button" class="u" disabled>保存中…</button>':b.x?`<button type="button" class="u" data-a="back"${dis}>キャンセルをもとに戻す</button>`:`<button type="button" data-a="edit"${dis}>変更</button><button type="button" data-a="rent"${dis}>レンタル</button><button type="button" class="c" data-a="cancel"${dis}>キャンセル</button>`}</div>`);
+        h+=errHtml(b.id)+(form&&form.id===b.id?(form.rent?yenForm('レンタル代',0,RENT):form.cx?cancelHtml(b):form.del?`<div class="eb"><button type="button" class="u" data-a="no"${dis}>やめる</button><button type="button" class="c" data-a="save"${dis}>${saving?'保存中…':'この利用を消す'}</button></div>`:formHtml(b)):`<div class="eb">${saving===b.id?'<button type="button" class="u" disabled>保存中…</button>':b.x?b.due&&b.due.pd?`<button type="button" class="u" disabled>${md(b.due.pd)} に支払い済み</button>`:`<button type="button" data-a="cancel"${dis}>キャンセル代</button><button type="button" class="u" data-a="back"${dis}>予約にもどす</button>`:`<button type="button" data-a="edit"${dis}>変更</button><button type="button" data-a="rent"${dis}>レンタル</button>${b.add?`<button type="button" class="c" data-a="del"${dis}>消す</button>`:`<button type="button" class="c" data-a="cancel"${dis}>キャンセル</button>`}`}</div>`);
       }
       h+='</div>';
     }
     const dis=saving?' disabled':'';
-    for(const f of fd)h+=(wEdit?errHtml(f.id):'')+`<div class="rw fe"><div class="n">キャンセル代</div><div class="fr"><span class="p">${yen(f.y)}</span>${wEdit?`<button type="button" data-fd="${esc(f.id)}" data-d="${d}"${dis}>${saving===f.id?'…':'消す'}</button>`:''}</div></div>`;
-    if(wEdit)h+=form&&form.fee===d?errHtml(form.id)+yenForm('キャンセル代',1,0):`<button type="button" class="addf" data-fa="${d}"${dis}>＋ キャンセル代</button>`;
+    for(const f of fd)h+=(wEdit?errHtml(f.id):'')+`<div class="rw fe"><div><div class="n">キャンセル代</div>${f.due?`<div class="ds">${nameH({name:f.due.n})}・${mdw(f.due.d)} の分</div>`:''}${byH(f)}</div><div class="fr"><span class="p">${yen(f.y)}</span>${wEdit?`<button type="button" data-fd="${esc(f.id)}" data-d="${d}"${dis}>${saving===f.id?'…':f.due?'未払いに戻す':'消す'}</button>`:''}</div></div>`;
+    if(wEdit)h+=form&&form.fee===d?errHtml(form.id)+yenForm('キャンセル代',1,0):form&&form.add===d&&!edM[form.id]?errHtml(form.id)+formHtml():`<div class="adds"><button type="button" class="addf" data-ad="${d}"${dis}>＋ 利用を追加</button><button type="button" class="addf" data-fa="${d}"${dis}>＋ キャンセル代</button></div>`;
   }
   if(!h)h='<p class="empty">この週の予約はありません</p>';
   $('wT').textContent=dl(a)+(z>a?'〜'+dl(z):'');$('wEd').textContent=wEdit?'編集おわり':'編集';$('wEd').className=wEdit?'dn':'ed';$('wClose').style.display=wEdit?'none':'';
@@ -519,36 +577,53 @@ async function wRun(id,fn){
   try{await fn();form=null}
   catch(e){wErr={id,m:e instanceof AuthErr?'ログインの期限が切れました。この画面を閉じて、ログインし直してください。':'保存できませんでした（'+e.message+'）。もう一度押してください。'}}
   saving='';renderWeek();
-  if(tab==='agg')renderAgg();
+  render();
   if(!validToken())showLogin('ログインの期限が切れました。もう一度ログインしてください。');
 }
+const duePut=(id,o)=>{const e=edM[id],u={...e.due,...o};return edSave({id,key:u.d,name:u.n},true,e.ed,e.r,u)};
+const dueBack=id=>duePut(id,{pd:0,py:0,pb:'',pt:0,h:false}); // 「払った」を取り消して、未払いに戻す
 const wSave=(b,x,ed,r=(edM[b.id]||{}).r||0)=>wRun(b.id,()=>edSave(b,x,ed,r));
 function wClick(e){
   if(saving)return;
-  const fa=e.target.closest('[data-fa]'),fx=e.target.closest('[data-fd]');
+  const ad=e.target.closest('[data-ad]'),fa=e.target.closest('[data-fa]'),fx=e.target.closest('[data-fd]');
   if(fa){ // id は開いたときに決める(保存をやり直しても、2つにならない)
     const d=+fa.dataset.fa;wErr=null;form={id:'fee:'+(ym(aggM)*100+d)+':'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fee:d,v:0};
     renderWeek();$('fV').focus();return;
   }
-  if(fx){form=null;wRun(fx.dataset.fd,()=>feeSave(fx.dataset.fd,ym(aggM)*100+ +fx.dataset.d,0));return}
-  const el=e.target.closest('[data-a],[data-k]');if(!el)return;
+  if(ad){
+    const d=+ad.dataset.ad;wErr=null;form={id:'add:'+(ym(aggM)*100+d)+':'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),add:d,name:'',kind:'',s:null,n:60};
+    renderWeek();return;
+  }
+  if(fx){form=null;const id=fx.dataset.fd;if(edM[id]&&edM[id].due){wRun(id,()=>dueBack(id));return}wRun(id,()=>feeSave(id,ym(aggM)*100+ +fx.dataset.d,0));return}
+  const el=e.target.closest('[data-a],[data-k],[data-c]');if(!el)return;
   if(form&&(form.fee||form.rent)&&e.target.closest('.fm')){
     const F=form,a=el.dataset.a;wErr=null;
     if(a==='no'){form=null;renderWeek()}
     else if(a==='inc'||a==='dec'){F.v=Math.min(VMAX,Math.max(0,F.v+(a==='inc'?RENT:-RENT)));renderWeek()}
     else if(a==='save'){
       if(F.fee){if(F.v>0)wRun(F.id,()=>feeSave(F.id,ym(aggM)*100+F.fee,F.v))}
-      else{const b=aggView(F.id);if(b)wSave(b,b.x,(edM[b.id]||{}).ed||null,F.v)}
+      else{const b=aggView(F.id);if(b&&b.add)wRun(b.id,()=>addSave(b.id,b.key,b.name,edM[b.id].ed,F.v));else if(b)wSave(b,b.x,(edM[b.id]||{}).ed||null,F.v)}
     }
+    return;
+  }
+  if(form&&form.add&&e.target.closest('.fm')){ // 利用の追加と、その変更
+    const F=form,a=el.dataset.a;wErr=null;
+    if(el.dataset.k){F.kind=el.dataset.k;renderWeek()}
+    else if(a==='no'){form=null;renderWeek()}
+    else if(a==='save'&&F.kind&&F.s!=null)wRun(F.id,()=>addSave(F.id,ym(aggM)*100+F.add,F.name.trim(),{kind:F.kind,start:hm(F.s),end:hm(F.s+F.n)},(edM[F.id]||{}).r||0));
     return;
   }
   const it=e.target.closest('[data-id]');if(!it)return;
   const b=aggView(it.dataset.id);if(!b)return;
+  if(el.dataset.c){if(form&&form.cx){form.k=el.dataset.c;renderWeek()}return}
   if(el.dataset.k){if(form){form.kind=el.dataset.k;renderWeek()}return}
   const cur=(edM[b.id]||{}).ed||null,a=el.dataset.a;wErr=null;
-  if(a==='cancel')wSave(b,true,cur);
+  if(a==='cancel'){form={id:b.id,cx:true,k:b.x?b.due?b.due.k:'なし':''};renderWeek()}
+  else if(a==='del'){form={id:b.id,del:true};renderWeek()}
+  else if(a==='save'&&form&&form.cx){if(form.k)cancelSave(b,form.k)}
+  else if(a==='save'&&form&&form.del)wRun(b.id,()=>addSave(b.id,b.key,b.name,edM[b.id].ed,b.rent,true));
   else if(a==='back')wSave(b,false,cur);
-  else if(a==='edit'){const s=b.h?mins(b.start):null;form={id:b.id,kind:b.kind,s,n:b.h?Math.round(b.h*60):60};renderWeek()}
+  else if(a==='edit'){const s=b.h?mins(b.start):null;form={id:b.id,kind:b.kind,s,n:b.h?Math.round(b.h*60):60,...(b.add?{add:b.d,name:b.name}:{})};renderWeek()}
   else if(a==='rent'){form={id:b.id,rent:true,v:b.rent};renderWeek()}
   else if(a==='no'){form=null;renderWeek()}
   else if(a==='save'){
@@ -563,11 +638,63 @@ function wChange(e){
   else if(e.target.id==='fE')form.n=+e.target.value;else return;
   renderWeek();
 }
+function yenIn(i){const t=i.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\D/g,'').replace(/^0+/,'').slice(0,6);if(i.value!==t)i.value=t;return+t||0}
 function wInput(e){ // 金額を打っているあいだは、画面を作り直さない(キーボードが閉じないように)
+  if(e.target.id==='fN'){if(form)form.name=e.target.value;return}
   if(e.target.id!=='fV'||!form||e.isComposing)return;
-  const t=e.target.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\D/g,'').replace(/^0+/,'').slice(0,6);
-  if(e.target.value!==t)e.target.value=t;
-  form.v=+t||0;$('fOk').disabled=form.v<(form.fee?1:0);
+  form.v=yenIn(e.target);$('fOk').disabled=form.v<(form.fee?1:0);
+}
+/* ---------- キャンセル代の未払い ---------- */
+const unpaid=()=>Object.values(edM).filter(e=>e.due&&!e.due.pd).sort((a,b)=>b.due.d-a.due.d);
+const paidShow=()=>{const n=new Date(),k=dkey(new Date(n.getFullYear(),n.getMonth()-1,Math.min(n.getDate(),new Date(n.getFullYear(),n.getMonth(),0).getDate()))); // 払った日から1か月
+  return Object.values(edM).filter(e=>e.due&&e.due.pd>k&&!e.due.h).sort((a,b)=>b.due.pd-a.due.pd)};
+const telN=t=>{t=String(t||'').replace(/\D/g,'');return t.length>=10&&!/^(\d)\1+$/.test(t)?t:''};
+// 同じ人か: メールか電話が同じ。名前では見ない(同じ名字の別の人とまちがえるため)。スタジオのアドレスの予約もつなげない
+const sameP=(b,u)=>!b.owner&&((!!u.em&&norm(u.em)===norm(b.email))||(!!telN(u.tl)&&telN(u.tl)===telN(b.tel)));
+const isX=b=>!!(edM[b.id]&&edM[b.id].x);
+function nextOf(e){
+  const n=new Date(),k=todayKey(),m=n.getHours()*60+n.getMinutes();
+  return[...books,...dueBooks].filter(b=>b.id!==e.id&&!isX(b)&&(b.key>k||(b.key===k&&!(mins(b.end)<=m&&mins(b.end)>mins(b.start))))&&sameP(b,e.due)).sort((a,c)=>a.key-c.key||(mins(a.start)||0)-(mins(c.start)||0))[0];
+}
+function payHtml(){
+  const t=new Date(),dis=saving?' disabled':'';let o='';
+  for(let i=0;i<=60;i++){const k=dkey(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i));o+=`<option value="${k}"${k===pf.d?' selected':''}>${mdw(k)}</option>`}
+  return`<div class="fm"><div class="l">払った日</div><div class="tt"><select id="pD" aria-label="払った日"${dis}>${o}</select></div><div class="l">金額</div><div class="pr" style="margin-bottom:6px"><span>¥</span><input id="pV" type="text" inputmode="numeric" autocomplete="off" aria-label="金額" value="${pf.v||''}"${dis}></div><div class="hint" id="pH">${mdw(pf.d)} のキャンセル代に入ります</div>${pf.er?`<div class="er" role="alert">${esc(pf.er)}</div>`:''}<div class="fb"><button type="button" data-p="no"${dis}>やめる</button><button type="button" class="s" id="pOk" data-p="save"${!pf.v||saving?' disabled':''}>${saving?'保存中…':'払ったにする'}</button></div></div>`;
+}
+function dueCard(b){ // 予約のカード: この人に、前のキャンセル代の未払いがあるとき
+  if(isX(b))return'';
+  return unpaid().filter(e=>e.id!==b.id&&sameP(b,e.due)).map(e=>{const on=pf&&pf.id===e.id&&pf.at===b.id;
+    return`<div class="msg"><div class="mr"><div><b>キャンセル代の未払いあり</b><br>${yen(e.due.y)}（${md(e.due.d)} の分）</div>${on?'':`<button type="button" data-p="open" data-pid="${esc(e.id)}" data-at="${esc(b.id)}"${saving?' disabled':''}>払った</button>`}</div></div>${on?payHtml():''}`}).join('');
+}
+let dErr='';
+function renderDue(){
+  const U=unpaid(),P=paidShow(),dis=saving?' disabled':'';
+  const row=(e,sub,btn,chip='')=>`<div class="rw"><div><div class="n">${nameH({name:e.due.n})}${chip}</div><div class="ds">${mdw(e.due.d)} ${esc(e.due.s)}〜${esc(e.due.e)}・${esc(e.due.kd)}</div><div class="ds">${sub}</div></div><div class="rr"><span class="p">${yen(e.due.pd?e.due.py:e.due.y)}</span>${btn}</div></div>`;
+  let h=dErr?`<div class="er" role="alert" style="margin-top:12px">${esc(dErr)}</div>`:'';
+  h+=`<div class="dh"><span>未払い</span><small>${U.length}件　${yen(U.reduce((a,e)=>a+e.due.y,0))}</small></div>`;
+  h+=U.map(e=>{const n=nextOf(e),on=pf&&pf.id===e.id&&pf.at==='due';
+    return row(e,esc(e.due.k)+byH(e)+(n?`<div class="nx">次の予約：${mdw(n.key)} ${esc(n.start)}〜</div>`:''),on?'':`<button type="button" class="pay" data-p="open" data-pid="${esc(e.id)}" data-at="due"${dis}>払った</button>`)+(on?payHtml():'')}).join('')||`<p class="empty">${edReady?'未払いはありません':'読み込み中…'}</p>`;
+  if(P.length)h+=`<div class="dh"><span>支払い済み</span><small>${P.length}件</small></div>`+P.map(e=>row(e,`${mdw(e.due.pd)} に支払い`+byH({by:e.due.pb,t:e.due.pt}),`<button type="button" class="del" data-p="hide" data-pid="${esc(e.id)}"${dis}>消す</button><button type="button" data-p="back" data-pid="${esc(e.id)}"${dis}>もとに戻す</button>`,'<span class="chip pd">支払い済み</span>')).join('')+'<p class="hint" style="margin-top:8px">払った日から1か月で、ここから消えます（集計には残ります）</p>';
+  $('list').innerHTML=h;
+}
+async function dueRun(id,fn){
+  if(saving)return;saving=id;dErr='';if(pf)pf.er='';render();
+  try{await fn();pf=null}
+  catch(e){const m=e instanceof AuthErr?'ログインの期限が切れました。ログインし直してください。':'保存できませんでした（'+e.message+'）。もう一度押してください。';if(pf)pf.er=m;else dErr=m}
+  saving='';render();
+  if(!validToken())showLogin('ログインの期限が切れました。もう一度ログインしてください。');
+}
+function dueClick(x){
+  const a=x.dataset.p,id=x.dataset.pid;if(saving)return;dErr='';
+  if(a==='open'){const e=edM[id];if(e&&e.due){pf={id,at:x.dataset.at,d:todayKey(),v:e.due.y};render()}}
+  else if(a==='no'){pf=null;render()}
+  else if(a==='save'){const F=pf;if(F&&F.v&&edM[F.id]&&edM[F.id].due)dueRun(F.id,()=>duePut(F.id,{pd:F.d,py:F.v,pb:who,pt:Date.now(),h:false}))}
+  else if(edM[id]&&edM[id].due){pf=null;dueRun(id,()=>a==='hide'?duePut(id,{h:true}):dueBack(id))}
+}
+function dueInput(e){
+  if(!pf)return;
+  if(e.target.id==='pD'){pf.d=+e.target.value;$('pH').textContent=mdw(pf.d)+' のキャンセル代に入ります'}
+  else if(e.target.id==='pV'&&!e.isComposing){pf.v=yenIn(e.target);$('pOk').disabled=!pf.v}
 }
 async function loadAgg(){
   if(!validToken()){showLogin();return}
@@ -617,6 +744,7 @@ function note(msg,retry){const n=$('note');if(!msg){n.style.display='none';retur
 
 async function load(){
   if(loading)return;if(!validToken()){showLogin();return}
+  if(!who)$('usheet').classList.add('on');
   loading=true;$('upd').textContent='Gmailから読み込み中…';
   try{
     done=0;
@@ -635,9 +763,14 @@ async function load(){
     books=nm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
     sent=sm.filter(m=>norm(m.from)===norm(STUDIO));inbox=im;
     await nrLoad();
+    await edLoad(edFull?Date.now()-3*864e5:0);edFull=true; // 開いて最初の1回は全部、あとは最近の分だけ
+    // 未払いの人の次の予約(先の月の予約もふくむ)。books には入れない(未返信の数が変わるため)
+    const em=[...new Set(unpaid().map(e=>e.due.em).filter(a=>/^[^\s"()<>]+@[^\s"()<>]+$/.test(a)))].slice(0,30);
+    const dm=em.length?await pool(await ids('subject:予約受け付けのお知らせ'+aft+' ('+em.map(a=>'"'+a+'"').join(' OR ')+')',100),x=>getMeta(x.id,true)):[];
+    dueBooks=dm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)).filter(Boolean);
     // キャッシュは今回使った分だけ残す
-    const keep={};for(const m of nm)keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
-    note('');render();
+    const keep={};for(const m of[...nm,...dm])keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
+    note('');render(true);
     const t=new Date();$('upd').textContent='最終更新 '+t.getHours()+':'+String(t.getMinutes()).padStart(2,'0');
   }catch(e){
     ls.set('rh-cache2',cache);
@@ -677,7 +810,7 @@ async function doSend(){
     const raw=u8b64(mime(b.email,SUBJ,body)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     await api('messages/send',{method:'POST',body:JSON.stringify({raw})});
     sent.unshift({to:[b.email],snippet:body.replace(/\s+/g,' '),from:STUDIO,date:Date.now()});
-    api('messages/'+b.id+'/modify',{method:'POST',body:JSON.stringify({removeLabelIds:['UNREAD']})}).catch(()=>{});
+    byMap[b.id]=who;byMark(b.id,[],['UNREAD']).catch(()=>api('messages/'+b.id+'/modify',{method:'POST',body:JSON.stringify({removeLabelIds:['UNREAD']})}).catch(()=>{}));
     closeSheet();render();
   }catch(e){
     $('serr').textContent=e instanceof AuthErr?'ログインの期限が切れました。閉じてログインし直してから送ってください。':'送信できたか確認できませんでした（'+e.message+'）。Gmailの送信済みを確認してから、必要なら送り直してください。';
@@ -724,24 +857,30 @@ $('nTest').addEventListener('click',async()=>{
 });
 /* ---------- つなぎこみ ---------- */
 /* 返信不要: 予約メールに Gmail のラベル「返信不要」をつける(ラベルがなければ作る) */
-const NR_NAME='返信不要';
-async function nrLabel(make){
-  if(nrId)return nrId;
-  const L=(await api('labels')).labels||[],f=L.find(x=>x.name===NR_NAME);
-  if(f)return nrId=f.id;
-  if(!make)return'';
-  return nrId=(await api('labels',{method:'POST',body:JSON.stringify({name:NR_NAME,labelListVisibility:'labelShow',messageListVisibility:'show'})})).id;
+const NR_NAME='返信不要',BY=w=>'アプリ '+w; // 返信した人・返信不要にした人も、予約メールのラベル「アプリ まこと」「アプリ みつる」で残す
+let lbId={};
+async function lbFetch(){const L=(await api('labels')).labels||[];lbId={};for(const n of[NR_NAME,...WHO.map(BY)]){const f=L.find(x=>x.name===n);if(f)lbId[n]=f.id}}
+async function lbMake(n){
+  if(!lbId[n])await lbFetch();
+  if(!lbId[n])lbId[n]=(await api('labels',{method:'POST',body:JSON.stringify({name:n,labelListVisibility:'labelShow',messageListVisibility:'show'})})).id;
+  return lbId[n];
+}
+async function byMark(id,add,del){ // 自分の名前のラベルをつけて、もう1人のは外す
+  const me=who?[await lbMake(BY(who))]:[];
+  await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify({addLabelIds:[...me,...add],removeLabelIds:[...WHO.filter(w=>w!==who&&lbId[BY(w)]).map(w=>lbId[BY(w)]),...del]})});
 }
 async function nrLoad(){
-  const id=await nrLabel(false);if(!id){nrSet=new Set();return}
-  const r=await api('messages?maxResults=500&labelIds='+encodeURIComponent(id));nrSet=new Set((r.messages||[]).map(x=>x.id));
+  if([NR_NAME,...WHO.map(BY)].some(n=>!lbId[n]))await lbFetch();
+  const get=async n=>lbId[n]?((await api('messages?maxResults=500&labelIds='+encodeURIComponent(lbId[n]))).messages||[]).map(x=>x.id):[];
+  const s=new Set(await get(NR_NAME)),m={};for(const w of WHO)for(const i of await get(BY(w)))m[i]=w;
+  nrSet=s;byMap=m;
 }
 async function noReply(btn){
   const id=btn.dataset.id,on=btn.dataset.nr==='1',t=btn.textContent;btn.disabled=true;btn.textContent='…';
   try{
-    const lb=await nrLabel(true);
-    await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify(on?{addLabelIds:[lb]}:{removeLabelIds:[lb]})});
-    on?nrSet.add(id):nrSet.delete(id);render();
+    if(on){await byMark(id,[await lbMake(NR_NAME)],[]);nrSet.add(id);byMap[id]=who}
+    else{await lbFetch();await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify({removeLabelIds:Object.values(lbId)})});nrSet.delete(id);delete byMap[id]}
+    render();
   }catch(e){btn.disabled=false;btn.textContent=t;note(e instanceof AuthErr?'ログインの期限が切れました。もう一度ログインしてください。':'保存できませんでした（'+e.message+'）。もう一度押してください。')}
 }
 async function archive(btn){ // お客さんからのメールを「確認した」: 受信トレイから外す(アーカイブ。メールは「すべてのメール」に残る)
@@ -749,7 +888,12 @@ async function archive(btn){ // お客さんからのメールを「確認した
   try{await api('messages/'+id+'/modify',{method:'POST',body:JSON.stringify({removeLabelIds:['INBOX']})});inbox=inbox.filter(m=>m.id!==id);delete cache['m'+id];ls.set('rh-cache2',cache);render()}
   catch(e){btn.disabled=false;btn.textContent='確認した';note(e instanceof AuthErr?'ログインの期限が切れました。もう一度ログインしてください。':'消せませんでした（'+e.message+'）。もう一度押してください。')}
 }
+function whoShow(){for(const i of['uWho','nWho'])$(i).innerHTML=WHO.map(w=>`<button type="button" data-u="${w}" aria-pressed="${w===who}">${w}</button>`).join('')}
+whoShow();
+for(const i of['uWho','nWho'])$(i).addEventListener('click',e=>{const x=e.target.closest('[data-u]');if(!x)return;who=x.dataset.u;ls.set('rh-who',who);whoShow();$('usheet').classList.remove('on')});
+$('list').addEventListener('input',dueInput);$('list').addEventListener('change',dueInput);$('list').addEventListener('compositionend',dueInput);
 $('list').addEventListener('click',e=>{
+  const p=e.target.closest('[data-p]');if(p){dueClick(p);return}
   const ar=e.target.closest('[data-ar]');if(ar){archive(ar);return}
   const nr=e.target.closest('[data-nr]');if(nr){noReply(nr);return}
   const x=e.target.closest('[data-r]');if(x){openSheet(x.dataset.r);return}
@@ -762,15 +906,15 @@ $('wList').addEventListener('click',wClick);$('wList').addEventListener('change'
 $('wsheet').addEventListener('click',e=>{if(e.target.id==='wsheet'&&!wEdit)$('wsheet').classList.remove('on')}); // 編集中は、まわりを押しても閉じない
 document.querySelector('.stats').addEventListener('click',e=>{ // 上の数字を押したら、その一覧へ
   const x=e.target.closest('[data-st]');if(!x)return;
-  tab=x.dataset.st;if(tab!=='msg')ls.set('rh-tab',tab);render();
+  if(saving)return;tab=x.dataset.st;pf=null;dErr='';if(tab!=='msg'&&tab!=='due')ls.set('rh-tab',tab);render();
   const y=document.querySelector('main').getBoundingClientRect().top+scrollY;
   scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 });
-document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x)return;tab=x.dataset.t;ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
+document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x||saving)return;tab=x.dataset.t;pf=null;dErr='';ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
 $('reload').addEventListener('click',()=>{load();if(tab==='agg')loadAgg()});
 $('loginBtn').addEventListener('click',login);
-$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit2');ls.del('rh-wk1');aggW={};edC={};edM={};form=null;cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
+$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit3');ls.del('rh-wk1');aggW={};edC={};edM={};edReady=edFull=false;pf=null;dErr='';dueBooks=[];byMap={};lbId={};$('usheet').classList.remove('on');form=null;cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
 $('cancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('send').addEventListener('click',doSend);
