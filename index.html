@@ -78,11 +78,15 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
 .msg a{color:inherit;font-weight:700}
 .msg .mr{display:flex;align-items:center;gap:10px;justify-content:space-between}.msg+.msg{margin-top:6px}
 .msg button{flex:none;min-height:40px;padding:0 12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;border:1px solid var(--line)}
+.mos{display:flex;gap:8px;margin:4px 0 10px}
+.mos button{flex:1;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700}
+.mos button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
 .rng{color:var(--mute);font-size:14px;margin:4px 0 -10px}
 .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .acts button{background:var(--red);color:#fff;font-weight:700}
 .acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--red2);color:var(--ink);text-decoration:none}
 .empty{color:var(--mute);text-align:center;padding:40px 0}
+.empty .again{margin-top:12px;background:var(--red2);color:var(--ink);font-weight:700}
 .nset{text-align:center;margin-top:28px}.nset button{background:var(--red2);color:var(--ink);font-weight:700}
 </style>
 <style>
@@ -361,7 +365,7 @@ function parse(m){
 function replied(b){
   if(b.owner)return'owner';
   const e=norm(b.email),pat=new RegExp('(^|\\D)'+b.mo+'/'+b.d+'\\s'); // 前が数字なら別の日(12/25 の中の 2/25)
-  if(sent.some(m=>m.to.some(a=>norm(a)===e)&&pat.test(m.snippet)))return'ok';
+  if([...sent,...Object.values(far).flatMap(f=>f.sent||[])].some(m=>m.to.some(a=>norm(a)===e)&&pat.test(m.snippet)))return'ok';
   return nrSet.has(b.id)?'nr':'un'; // nr: 返信不要(電話予約・自分たちの予約など。予約メールに Gmail のラベル「返信不要」)
 }
 function contacts(b){const e=norm(b.email);return inbox.filter(m=>norm(m.from)===e&&m.date>=+b.recv).sort((a,c)=>c.date-a.date)}
@@ -375,11 +379,22 @@ function upDays(){
   const out=[];for(const d=new Date(y,m,t.getDate());d<=e;d.setDate(d.getDate()+1))out.push(new Date(d));
   return out;
 }
+/* 「今後の予定」の月のボタン: 今月(upDays と同じ)・来月(1日〜月末)・さ来月(1日〜2か月先の日)。k は 202701 のような月の番号 */
+function upMonths(){
+  const t=new Date(),y=t.getFullYear(),m=t.getMonth(),D=upDays(),L=[{a:D[0],z:D[D.length-1]},{a:new Date(y,m+1,1),z:new Date(y,m+2,0)},
+    {a:new Date(y,m+2,1),z:new Date(y,m+2,Math.min(t.getDate(),new Date(y,m+3,0).getDate()))}];
+  return L.map(o=>({...o,k:o.a.getFullYear()*100+o.a.getMonth()+1,m:o.a.getMonth()+1}));
+}
+/* 先の月の予約と返信は、ボタンを押したときに読んで far に入れる(books には入れない。未返信の数が変わるため) */
+let upK=0,far={},farRun=0; // upK: 選んでいる先の月(0 は今月) / far: {202701:{books,sent,on:読みこみ中,err}}
+const farSel=()=>upMonths().slice(1).find(o=>o.k===upK); // 月が変わって今月になったら undefined
+const farBooks=()=>{const has=new Set(books.map(b=>b.id));return Object.values(far).flatMap(f=>f.books||[]).filter(b=>!has.has(b.id)&&has.add(b.id))};
 
 /* ---------- 画面 ---------- */
 function render(auto){ // auto: 自動の読み直し
   const tk=todayKey(),D=upDays(),ek=dkey(D[D.length-1]);
-  for(const b of books){b.st=replied(b);b.msgs=contacts(b)}
+  const fs=tab==='up'?farSel():null,F=fs&&far[fs.k]||{},all=fs?[...books,...farBooks()]:books; // fs: 今後の予定で選んだ先の月
+  for(const b of all){b.st=replied(b);b.msgs=contacts(b)}
   const fut=books.filter(b=>b.key>=tk),up=fut.filter(b=>b.key<=ek); // fut: 未返信に使う(来月以降もふくむ) / up: 今後の予定
   $('sUn').textContent=fut.filter(b=>b.st==='un').length;
   $('sUp').textContent=up.length;
@@ -390,10 +405,11 @@ function render(auto){ // auto: 自動の読み直し
   if(tab==='agg'){renderAgg();return}
   if(auto&&pf&&$('list').contains(document.activeElement))return; // 金額を打っているあいだは作り直さない
   if(tab==='due'){renderDue();return}
-  const L=tab==='un'?fut.filter(b=>b.st==='un'):tab==='msg'?fut.filter(b=>b.msgs.length):up; // msg: 上の「お客さんから連絡」を押したときだけの一覧(タブはない)
+  const L=tab==='un'?fut.filter(b=>b.st==='un'):tab==='msg'?fut.filter(b=>b.msgs.length):fs?all.filter(b=>b.key>=dkey(fs.a)&&b.key<=dkey(fs.z)):up; // msg: 上の「お客さんから連絡」を押したときだけの一覧(タブはない)
   L.sort((a,c)=>a.key-c.key||(mins(a.start)||0)-(mins(c.start)||0));
   const dd=d=>(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）';
-  let h=tab==='up'?`<p class="rng">${dd(D[0])}〜${dd(D[D.length-1])}の予約</p>`:tab==='msg'?'<p class="rng">お客さんから連絡が来ている予約</p>':'',last=0;
+  let h=tab==='up'?`<div class="mos" role="group" aria-label="月">${upMonths().map((o,i)=>`<button type="button" data-um="${i?o.k:0}" aria-pressed="${fs?o.k===fs.k:!i}">${o.m}月</button>`).join('')}</div><p class="rng">${dd(fs?fs.a:D[0])}〜${dd(fs?fs.z:D[D.length-1])}の予約</p>`:tab==='msg'?'<p class="rng">お客さんから連絡が来ている予約</p>':'',last=0;
+  if(fs&&!F.books){$('list').innerHTML=h+(F.err?`<p class="empty">${esc(F.err)}<br><button type="button" class="again" data-um="${fs.k}">もう一度読み込む</button></p>`:'<p class="empty">読み込み中…</p>');return}
   if(!L.length){$('list').innerHTML=h+'<p class="empty">'+(tab==='un'?'未返信の予約はありません':tab==='msg'?'お客さんからの連絡はありません':'予約はありません')+'</p>';return}
   for(const b of L){
     if(b.key!==last){last=b.key;const dt=new Date(b.y,b.mo-1,b.d);h+=`<div class="day">${b.mo}/${b.d}（${WD[dt.getDay()]}）${b.key===tk?'<small>今日</small>':''}</div>`}
@@ -742,6 +758,32 @@ async function loadAgg(){
 }
 function note(msg,retry){const n=$('note');if(!msg){n.style.display='none';return}n.style.display='block';n.innerHTML=esc(msg)+(retry?'<br><button type="button" id="retry">もう一度読み込む</button>':'')}
 
+let updT='';
+const uniq=a=>{const k=new Set();return a.filter(x=>!k.has(x.id)&&k.add(x.id))};
+/* 先の月(「今後の予定」の月のボタン)の予約メールと、送った返信を読む。読んだメールには fk(月の番号)をつけて、その月が来るまでスマホに覚えておく */
+async function loadFar(){
+  const o=farSel();if(!o)return;if(!validToken()){showLogin();return}
+  const f=far[o.k]||(far[o.k]={}),run=farRun;if(f.on)return;f.on=true;f.err='';render(true);
+  try{
+    const D=[];for(let d=new Date(o.a);d<=o.z;d.setDate(d.getDate()+1))D.push(d.getDate());
+    const aft=' after:'+Math.floor((Date.now()-70*864e5)/1000);
+    const n=await ids('subject:予約受け付けのお知らせ'+aft+' ('+D.map(d=>'"'+o.m+'月'+d+'日"').join(' OR ')+')',300);
+    const s=await ids('in:sent subject:レッドハウス'+aft+' ('+D.map(d=>'"'+o.m+'/'+d+'"').join(' OR ')+')',300);
+    const nm=await pool(n,x=>getMeta(x.id,true)),sm=await pool(s,x=>getMeta(x.id,false));
+    if(run!==farRun)return; // ログアウトした
+    for(const m of nm){m.fk=o.k;cache['f'+m.id]=m}for(const m of sm){m.fk=o.k;cache['m'+m.id]=m}
+    ls.set('rh-cache2',cache);
+    f.books=nm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)||parse({...m,text:m.snippet})).filter(Boolean);
+    f.sent=sm.filter(m=>norm(m.from)===norm(STUDIO));
+  }catch(e){
+    if(run!==farRun)return;
+    if(e instanceof AuthErr){f.on=false;showLogin('ログインの期限が切れました。もう一度ログインしてください。');return}
+    f.err='読み込みに失敗しました（'+e.message+'）。';if(f.books)note(f.err,true);
+  }
+  f.on=false;if(!loading&&updT)$('upd').textContent=updT;
+  render(true);
+}
+
 async function load(){
   if(loading)return;if(!validToken()){showLogin();return}
   if(!who)$('usheet').classList.add('on');
@@ -751,7 +793,6 @@ async function load(){
     // 予約メール: この1週間に届いた分 + 「今後の予定」の日の分(Gmail で「12月21日」のように検索)
     // 送った返信: この8日に送った分 + 同じ日の分(「12/21」で検索)。70日より前のメールは見ない(前の年の同じ日を外す)
     const D=upDays(),aft=' after:'+Math.floor((Date.now()-70*864e5)/1000);
-    const uniq=a=>{const k=new Set();return a.filter(x=>!k.has(x.id)&&k.add(x.id))};
     const n=uniq([...await ids('subject:予約受け付けのお知らせ newer_than:7d',60),
       ...await ids('subject:予約受け付けのお知らせ'+aft+' ('+D.map(d=>'"'+(d.getMonth()+1)+'月'+d.getDate()+'日"').join(' OR ')+')',300)]);
     const s=uniq([...await ids('in:sent subject:レッドハウス newer_than:8d',60),
@@ -769,15 +810,18 @@ async function load(){
     const dm=em.length?await pool(await ids('subject:予約受け付けのお知らせ'+aft+' ('+em.map(a=>'"'+a+'"').join(' OR ')+')',100),x=>getMeta(x.id,true)):[];
     dueBooks=dm.filter(m=>norm(m.from)===norm(STUDIO)).map(m=>parse(m)).filter(Boolean);
     // キャッシュは今回使った分だけ残す
-    const keep={};for(const m of[...nm,...dm])keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];cache=keep;ls.set('rh-cache2',cache);
+    const keep={};for(const m of[...nm,...dm])keep['f'+m.id]=cache['f'+m.id];for(const m of[...sm,...im])keep['m'+m.id]=cache['m'+m.id];
+    const nk=Math.floor(todayKey()/100);for(const i in cache)if(cache[i].fk>nk&&!keep[i])keep[i]=cache[i]; // 先の月の分も残す
+    cache=keep;ls.set('rh-cache2',cache);
     note('');render(true);
-    const t=new Date();$('upd').textContent='最終更新 '+t.getHours()+':'+String(t.getMinutes()).padStart(2,'0');
+    const t=new Date();$('upd').textContent=updT='最終更新 '+t.getHours()+':'+String(t.getMinutes()).padStart(2,'0');
   }catch(e){
     ls.set('rh-cache2',cache);
     if(e instanceof AuthErr)showLogin('ログインの期限が切れました。もう一度ログインしてください。');
     else{note('読み込みに失敗しました（'+e.message+'）。',true);$('upd').textContent='読み込めませんでした'}
   }
   loading=false;
+  if(tab==='up'&&validToken()&&farSel())loadFar(); // 先の月を見ているときは、そこも新しくする
   if(tab==='agg'&&validToken()&&!aggData[ym(aggM)]&&!aggErr)loadAgg(); // 集計は最初の1回だけ。あとはタブを開いたときと「更新」のとき
 }
 
@@ -789,7 +833,7 @@ function buildBody(){
 }
 function resetSend(){const s=$('send');s.classList.remove('conf');s.textContent='送信';}
 function openSheet(id){
-  cur=books.find(b=>b.id===id);if(!cur)return;
+  cur=[...books,...farBooks()].find(b=>b.id===id);if(!cur)return;
   $('oNew').checked=cur.isNew;$('oKey').checked=/キーボード/.test(cur.memo);
   $('body').value=buildBody();$('serr').textContent='';resetSend();
   $('shTo').textContent='宛先：'+cur.email+'　件名：'+SUBJ;$('sheet').classList.add('on');
@@ -894,6 +938,7 @@ for(const i of['uWho','nWho'])$(i).addEventListener('click',e=>{const x=e.target
 $('list').addEventListener('input',dueInput);$('list').addEventListener('change',dueInput);$('list').addEventListener('compositionend',dueInput);
 $('list').addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){dueClick(p);return}
+  const um=e.target.closest('[data-um]');if(um){upK=+um.dataset.um;pf=null;dErr='';render();loadFar();return}
   const ar=e.target.closest('[data-ar]');if(ar){archive(ar);return}
   const nr=e.target.closest('[data-nr]');if(nr){noReply(nr);return}
   const x=e.target.closest('[data-r]');if(x){openSheet(x.dataset.r);return}
@@ -906,15 +951,15 @@ $('wList').addEventListener('click',wClick);$('wList').addEventListener('change'
 $('wsheet').addEventListener('click',e=>{if(e.target.id==='wsheet'&&!wEdit)$('wsheet').classList.remove('on')}); // 編集中は、まわりを押しても閉じない
 document.querySelector('.stats').addEventListener('click',e=>{ // 上の数字を押したら、その一覧へ
   const x=e.target.closest('[data-st]');if(!x)return;
-  if(saving)return;tab=x.dataset.st;pf=null;dErr='';if(tab!=='msg'&&tab!=='due')ls.set('rh-tab',tab);render();
+  if(saving)return;tab=x.dataset.st;upK=0;pf=null;dErr='';if(tab!=='msg'&&tab!=='due')ls.set('rh-tab',tab);render();
   const y=document.querySelector('main').getBoundingClientRect().top+scrollY;
   scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 });
-document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x||saving)return;tab=x.dataset.t;pf=null;dErr='';ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
+document.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[data-t]');if(!x||saving)return;tab=x.dataset.t;upK=0;pf=null;dErr='';ls.set('rh-tab',tab);render();if(tab==='agg')loadAgg()});
 $('note').addEventListener('click',e=>{if(e.target.id==='retry')load()});
 $('reload').addEventListener('click',()=>{load();if(tab==='agg')loadAgg()});
 $('loginBtn').addEventListener('click',login);
-$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit3');ls.del('rh-wk1');aggW={};edC={};edM={};edReady=edFull=false;pf=null;dErr='';dueBooks=[];byMap={};lbId={};$('usheet').classList.remove('on');form=null;cache={};books=[];aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
+$('logout').addEventListener('click',()=>{if(token&&window.google&&google.accounts.oauth2)google.accounts.oauth2.revoke(token.t,()=>{});token=null;ls.del('rh-token');ls.del('rh-cache2');ls.del('rh-agg2');ls.del('rh-edit3');ls.del('rh-wk1');aggW={};edC={};edM={};edReady=edFull=false;pf=null;dErr='';dueBooks=[];byMap={};lbId={};$('usheet').classList.remove('on');form=null;cache={};books=[];far={};farRun++;upK=0;aggRun++;aggC={};aggData={};$('wsheet').classList.remove('on');showLogin('ログアウトしました')});
 $('cancel').addEventListener('click',closeSheet);
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('send').addEventListener('click',doSend);
